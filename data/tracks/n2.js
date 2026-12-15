@@ -87,7 +87,7 @@ export const n2Track = {
                     id: 'n2-w02-001', word: '利害', reading: 'りがい',
                     meaning_zh: '利害關係',
                     example: 'まずは両社の利害が一致する条件から決めませんか。',
-                    example_zh: '我們先談妥對兩家公司都有利的條件，好嗎？',
+                    example_zh: '我們先敲定雙方利益一致的條件，好嗎？',
                     tags: ['noun'], level: 'N2'
                 },
                 {
@@ -141,7 +141,7 @@ export const n2Track = {
                 },
                 {
                     id: 'n2-w02-009', word: 'に応じて', reading: 'におうじて',
-                    meaning_zh: '視情況而定',
+                    meaning_zh: '依…而定',
                     example: '年間の発注量に応じて、翌年の割引率を決めましょう。',
                     example_zh: '我們就依每年的訂購量來訂定下一年的折扣幅度吧。',
                     tags: ['grammar'], level: 'N2'
@@ -184,8 +184,8 @@ export const n2Track = {
                 {
                     id: 'n2-w03-004', word: '遡る', reading: 'さかのぼる',
                     meaning_zh: '追溯',
-                    example: '新料金の適用期間は、両社の合意により四月一日まで遡る。',
-                    example_zh: '經兩家公司同意，新費率的適用期間追溯至四月一日。',
+                    example: '両社の合意により、新料金は四月一日に遡って適用されます。',
+                    example_zh: '經雙方同意，新費率追溯至四月一日生效。',
                     tags: ['verb'], level: 'N2'
                 },
                 {
@@ -444,7 +444,7 @@ export const n2Track = {
                     id: 'n2-w06-008', word: '体制', reading: 'たいせい',
                     meaning_zh: '運作體制',
                     example: '夜間も二つの部署で問い合わせを引き継げる体制を整えました。',
-                    example_zh: '我們建立了交接機制，讓兩個部門到了夜間也能接手處理彼此收到的詢問。',
+                    example_zh: '我們建立了交接機制，讓兩個部門在夜間也能交接詢問案件。',
                     tags: ['noun'], level: 'N2'
                 },
                 {
@@ -478,7 +478,7 @@ export const n2Track = {
                 {
                     id: 'n2-w07-002', word: '発想', reading: 'はっそう',
                     meaning_zh: '構想',
-                    example: '売れ残りを朝食用のセットにする発想は、店員の一言から生まれました。',
+                    example: '売れ残ったパンを朝食用のセットにする発想は、店員の一言から生まれました。',
                     example_zh: '把沒賣完的麵包組成早餐套組，這個構想源自店員的一句話。',
                     tags: ['noun'], level: 'N2'
                 },
@@ -506,7 +506,7 @@ export const n2Track = {
                 {
                     id: 'n2-w07-006', word: '特色', reading: 'とくしょく',
                     meaning_zh: '獨有特色',
-                    example: '店ごとに中身が変わるという特色を、企画書の冒頭で説明します。',
+                    example: '店ごとにセットの中身が変わるという特色を、企画書の冒頭で説明します。',
                     example_zh: '每家店的套組內容各不相同，我們會在企劃書開頭說明這項特色。',
                     tags: ['noun'], level: 'N2'
                 },
@@ -528,7 +528,7 @@ export const n2Track = {
                     id: 'n2-w07-009', word: '実用', reading: 'じつよう',
                     meaning_zh: '實際使用',
                     example: '包装の試作品が実用に耐えるか、店頭で確かめます。',
-                    example_zh: '我們會在門市確認包裝樣品能否用於實際販售。',
+                    example_zh: '我們會在門市確認包裝樣品能否應付實際使用的需求。',
                     tags: ['noun'], level: 'N2'
                 },
                 {
@@ -603,7 +603,7 @@ export const n2Track = {
                 },
                 {
                     id: 'n2-w08-009', word: '為替', reading: 'かわせ',
-                    meaning_zh: '匯兌、外匯',
+                    meaning_zh: '匯兌；匯率',
                     example: '予算を組む際は、為替の変動が仕入れ値に与える影響も考慮します。',
                     example_zh: '編列預算時，我們也會考量匯率波動對進貨價格的影響。',
                     tags: ['noun'], level: 'N2'
@@ -638,7 +638,7 @@ export const n2Track = {
                 },
                 {
                     id: 'n2-w09-003', word: '怠る', reading: 'おこたる',
-                    meaning_zh: '怠於執行',
+                    meaning_zh: '疏於；怠忽',
                     example: '本人確認を怠ると、別の方に書類を渡してしまうおそれがあります。',
                     example_zh: '如果疏於核對身分，就可能把文件交錯人。',
                     tags: ['verb'], level: 'N2'
@@ -666,7 +666,7 @@ export const n2Track = {
                 },
                 {
                     id: 'n2-w09-007', word: '矛盾', reading: 'むじゅん',
-                    meaning_zh: '前後矛盾',
+                    meaning_zh: '矛盾；互相牴觸',
                     example: '担当者の説明と記録に矛盾があれば、承認する前に調べてください。',
                     example_zh: '承辦人的說明若與紀錄互相矛盾，請先查明再核准。',
                     tags: ['noun'], level: 'N2'
@@ -745,14 +745,14 @@ export const n2Track = {
                     id: 'n2-w10-007', word: '加速', reading: 'かそく',
                     meaning_zh: '加快速度',
                     example: '運転手不足を背景に、共同配送の動きが加速しています。',
-                    example_zh: '由於駕駛人力短缺，業者正加快推動聯合配送。',
+                    example_zh: '由於駕駛人力短缺，聯合配送的趨勢正加速發展。',
                     tags: ['noun'], level: 'N2'
                 },
                 {
                     id: 'n2-w10-008', word: 'つつある', reading: 'つつある',
                     meaning_zh: '正在逐漸',
                     example: '修理を前提に設計された製品が、市場に広がりつつある。',
-                    example_zh: '設計時就考量維修需求的產品，正在市場上逐漸普及。',
+                    example_zh: '從設計之初就以日後能維修為前提的產品，正在市場上逐漸普及。',
                     tags: ['grammar'], level: 'N2'
                 },
                 {
@@ -780,13 +780,13 @@ export const n2Track = {
                     id: 'n2-w11-001', word: '就任', reading: 'しゅうにん',
                     meaning_zh: '就任新職',
                     example: 'このたび支社長に就任いたしましたので、ひと言ご挨拶申し上げます。',
-                    example_zh: '這次接任分公司總經理，容我向各位說幾句話。',
+                    example_zh: '我此次接任分公司主管，容我向各位說幾句話。',
                     tags: ['noun'], level: 'N2'
                 },
                 {
                     id: 'n2-w11-002', word: '功績', reading: 'こうせき',
                     meaning_zh: '功勞貢獻',
-                    example: '夜間の救急配送を実現された皆様の功績を、ここにたたえます。',
+                    example: '夜間の緊急配送を実現された皆様の功績を、ここにたたえます。',
                     example_zh: '謹在此表揚各位促成夜間緊急配送的貢獻。',
                     tags: ['noun'], level: 'N2'
                 },
@@ -829,7 +829,7 @@ export const n2Track = {
                     id: 'n2-w11-008', word: 'に際して', reading: 'にさいして',
                     meaning_zh: '值此之際',
                     example: '新店舗の開店に際して、地元の皆様に心より御礼申し上げます。',
-                    example_zh: '值此新店開幕之際，謹向在地的各位致上由衷的謝意。',
+                    example_zh: '值此新店開幕之際，謹向各位鄉親致上由衷的謝意。',
                     tags: ['grammar'], level: 'N2'
                 },
                 {
@@ -869,16 +869,16 @@ export const n2Track = {
                 },
                 {
                     id: 'n2-w12-003', word: '催促', reading: 'さいそく',
-                    meaning_zh: '催辦',
+                    meaning_zh: '催促；敦促',
                     example: '支払いの催促をする前に、契約書で期日を確かめました。',
                     example_zh: '催款之前，我先核對了契約上的付款期限。',
                     tags: ['noun'], level: 'N2'
                 },
                 {
                     id: 'n2-w12-004', word: '心当たり', reading: 'こころあたり',
-                    meaning_zh: '可能的線索',
+                    meaning_zh: '（心裡想到的）頭緒',
                     example: '傷の原因に心当たりがあるとのことなので、出荷担当者に話を聞きます。',
-                    example_zh: '出貨人員說他對刮痕的成因有些頭緒，我會找他了解。',
+                    example_zh: '聽說出貨人員對刮痕的成因有些頭緒，我會找他了解。',
                     tags: ['noun'], level: 'N2'
                 },
                 {
@@ -890,9 +890,9 @@ export const n2Track = {
                 },
                 {
                     id: 'n2-w12-006', word: '着々', reading: 'ちゃくちゃく',
-                    meaning_zh: '有條不紊地',
+                    meaning_zh: '穩步地；順利地',
                     example: '営業と広報が協力し、新店舗の開店準備を着々と進めています。',
-                    example_zh: '業務部和公關部合作，有條不紊地準備新店開幕。',
+                    example_zh: '業務部和公關部通力合作，新店的開幕籌備正穩步推進。',
                     tags: ['adv'], level: 'N2'
                 },
                 {

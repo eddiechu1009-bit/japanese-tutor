@@ -87,14 +87,14 @@ export const n3Track = {
                     id: 'n3-w02-001', word: '訪問', reading: 'ほうもん',
                     meaning_zh: '拜訪',
                     example: '初めて支社を訪問される方には、事前に地図をお送りします。',
-                    example_zh: '訪客第一次來分公司時，我們會事先把地圖寄給對方。',
+                    example_zh: '我們會事先把地圖寄給第一次要來分公司的訪客。',
                     tags: ['noun'], level: 'N3'
                 },
                 {
                     id: 'n3-w02-002', word: '目印', reading: 'めじるし',
                     meaning_zh: '辨認位置的標誌',
                     example: '駅を出たら、青い看板を目印にお越しください。',
-                    example_zh: '出車站後，請認明藍色招牌，朝那個方向走。',
+                    example_zh: '出站後，請以藍色招牌為標記前來。',
                     tags: ['noun'], level: 'N3'
                 },
                 {
@@ -178,7 +178,7 @@ export const n3Track = {
                     id: 'n3-w03-003', word: '代理', reading: 'だいり',
                     meaning_zh: '代理人',
                     example: '今日は出張中の課長の代理で、私が電話をお受けします。',
-                    example_zh: '課長今天出差，由我代理他接電話。',
+                    example_zh: '課長今天出差，由我代他接電話。',
                     tags: ['noun'], level: 'N3'
                 },
                 {
@@ -246,7 +246,7 @@ export const n3Track = {
                 },
                 {
                     id: 'n3-w04-002', word: '宛先', reading: 'あてさき',
-                    meaning_zh: '收件地址',
+                    meaning_zh: '收件人；收件地址',
                     example: 'メールの宛先に、大阪支社のアドレスを追加してください。',
                     example_zh: '請把大阪分公司的電子郵件地址加進收件人欄位。',
                     tags: ['noun'], level: 'N3'
@@ -281,9 +281,9 @@ export const n3Track = {
                 },
                 {
                     id: 'n3-w04-007', word: '署名', reading: 'しょめい',
-                    meaning_zh: '署名',
+                    meaning_zh: '署名；郵件簽名檔',
                     example: 'メールの署名には、会社名の下に電話番号を入れます。',
-                    example_zh: '在電子郵件的署名欄中，電話號碼要放在公司名稱下方。',
+                    example_zh: '在電子郵件的簽名檔裡，電話號碼放在公司名稱下方。',
                     tags: ['noun'], level: 'N3'
                 },
                 {
@@ -297,7 +297,7 @@ export const n3Track = {
                     id: 'n3-w04-009', word: '提出', reading: 'ていしゅつ',
                     meaning_zh: '繳交',
                     example: '申請書は、金曜までにメールで提出してください。',
-                    example_zh: '請在週五前以電子郵件繳交申請表。',
+                    example_zh: '請最晚在週五以電子郵件繳交申請表。',
                     tags: ['noun'], level: 'N3'
                 },
                 {
@@ -318,14 +318,14 @@ export const n3Track = {
                     id: 'n3-w05-001', word: '役割', reading: 'やくわり',
                     meaning_zh: '職責',
                     example: '会議を始める前に、司会や記録などの役割を決めましょう。',
-                    example_zh: '開會前，先決定由誰主持、誰做紀錄吧。',
+                    example_zh: '開會前，我們先分配主持、記錄等工作吧。',
                     tags: ['noun'], level: 'N3'
                 },
                 {
                     id: 'n3-w05-002', word: '取り上げる', reading: 'とりあげる',
                     meaning_zh: '列入討論',
                     example: '今日の会議で取り上げるのは、返品の理由です。',
-                    example_zh: '今天要在會議上討論的是客人退貨的原因。',
+                    example_zh: '今天會議要討論的議題是退貨原因。',
                     tags: ['verb'], level: 'N3'
                 },
                 {
@@ -345,7 +345,7 @@ export const n3Track = {
                 {
                     id: 'n3-w05-005', word: '疑問', reading: 'ぎもん',
                     meaning_zh: '疑問',
-                    example: '新しい手順について、疑問があればここで伺います。',
+                    example: '新しい手順について疑問があれば、ここでお聞かせください。',
                     example_zh: '對新流程有疑問的話，歡迎現在提出來。',
                     tags: ['noun'], level: 'N3'
                 },
@@ -365,7 +365,7 @@ export const n3Track = {
                 },
                 {
                     id: 'n3-w05-008', word: '納得', reading: 'なっとく',
-                    meaning_zh: '理解並認同',
+                    meaning_zh: '理解並接受',
                     example: '全員が納得できるように、変更の理由をもう一度説明します。',
                     example_zh: '為了讓大家都能理解並認同，我再說明一次更動的原因。',
                     tags: ['noun'], level: 'N3'
@@ -393,7 +393,7 @@ export const n3Track = {
             words: [
                 {
                     id: 'n3-w06-001', word: '候補', reading: 'こうほ',
-                    meaning_zh: '候選方案',
+                    meaning_zh: '候選（人選、日期等）',
                     example: '訪問日の候補を三つ挙げて、先方に送りました。',
                     example_zh: '我列出三個可供選擇的拜訪日期，寄給對方。',
                     tags: ['noun'], level: 'N3'
@@ -491,9 +491,9 @@ export const n3Track = {
                 },
                 {
                     id: 'n3-w07-004', word: '単位', reading: 'たんい',
-                    meaning_zh: '計量單位',
+                    meaning_zh: '單位（以…為一組）',
                     example: 'この封筒は、一枚ずつではなく百枚単位で注文します。',
-                    example_zh: '這款信封須以一百個為單位訂購，不能單買。',
+                    example_zh: '這款信封我們是以一百個為單位訂購。',
                     tags: ['noun'], level: 'N3'
                 },
                 {
@@ -563,7 +563,7 @@ export const n3Track = {
                     id: 'n3-w08-003', word: '配達', reading: 'はいたつ',
                     meaning_zh: '配送',
                     example: '土曜日の配達をご希望の場合は、木曜までにご連絡ください。',
-                    example_zh: '若希望在週六送達，請在週四前聯絡我們。',
+                    example_zh: '若希望週六送達，請最晚在週四聯絡我們。',
                     tags: ['noun'], level: 'N3'
                 },
                 {
@@ -610,7 +610,7 @@ export const n3Track = {
                 },
                 {
                     id: 'n3-w08-010', word: '無事', reading: 'ぶじ',
-                    meaning_zh: '平安無損',
+                    meaning_zh: '平安；完好無損',
                     example: '割れやすい商品が無事に届いたと、先方から連絡がありました。',
                     example_zh: '對方通知我們，這批易碎品已完好送達。',
                     tags: ['adj'], level: 'N3'
@@ -701,14 +701,14 @@ export const n3Track = {
             words: [
                 {
                     id: 'n3-w10-001', word: '恐れ入りますが', reading: 'おそれいりますが',
-                    meaning_zh: '冒昧請問',
+                    meaning_zh: '不好意思（請求或詢問前）',
                     example: '恐れ入りますが、受付の場所を教えていただけますか。',
                     example_zh: '不好意思，請問櫃檯在哪裡？',
                     tags: ['phrase', 'keigo'], level: 'N3'
                 },
                 {
                     id: 'n3-w10-002', word: 'お手数ですが', reading: 'おてすうですが',
-                    meaning_zh: '要麻煩您',
+                    meaning_zh: '麻煩您費心',
                     example: 'お手数ですが、二枚目にもお名前をご記入ください。',
                     example_zh: '要麻煩您在第二張也填上姓名。',
                     tags: ['phrase', 'keigo'], level: 'N3'
@@ -723,7 +723,7 @@ export const n3Track = {
                 {
                     id: 'n3-w10-004', word: 'あいにく', reading: 'あいにく',
                     meaning_zh: '不巧',
-                    example: 'あいにく担当者が出張しており、本日はご案内できません。',
+                    example: 'あいにく担当者が出張しており、本日は見学のご案内ができません。',
                     example_zh: '不巧負責的同事出差了，今天沒辦法帶您參觀。',
                     tags: ['adv'], level: 'N3'
                 },
@@ -785,7 +785,7 @@ export const n3Track = {
                 },
                 {
                     id: 'n3-w11-002', word: '出身', reading: 'しゅっしん',
-                    meaning_zh: '出身',
+                    meaning_zh: '出身於（某地）',
                     example: '大阪出身の先輩が、地元で人気の店を教えてくれました。',
                     example_zh: '一位來自大阪的前輩告訴我當地有哪些熱門店家。',
                     tags: ['noun'], level: 'N3'
@@ -799,7 +799,7 @@ export const n3Track = {
                 },
                 {
                     id: 'n3-w11-004', word: '共通', reading: 'きょうつう',
-                    meaning_zh: '共通之處',
+                    meaning_zh: '共同的；共通',
                     example: '別の支店の方と話したら、共通の趣味が見つかりました。',
                     example_zh: '和另一家分公司的同事聊過後，發現我們有共同的興趣。',
                     tags: ['noun'], level: 'N3'

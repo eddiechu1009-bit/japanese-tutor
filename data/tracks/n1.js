@@ -29,7 +29,7 @@ export const n1Track = {
                 },
                 {
                     id: 'n1-w01-004', word: '構想', reading: 'こうそう',
-                    meaning_zh: '整體規劃',
+                    meaning_zh: '整體構想',
                     example: '社長は廃校を研究拠点に変える構想を明かした。',
                     example_zh: '社長透露，打算把已裁撤的學校改成研究據點。',
                     tags: ['noun', 'business'], level: 'N1',
@@ -87,7 +87,7 @@ export const n1Track = {
                     id: 'n1-w02-001', word: '採算', reading: 'さいさん',
                     meaning_zh: '能否獲利',
                     example: '投資家から、新工場はいつ採算が取れるのかと聞かれた。',
-                    example_zh: '投資人問，新廠要到什麼時候才有辦法回本。',
+                    example_zh: '投資人問，新廠要到什麼時候才能收支打平。',
                     tags: ['noun', 'business'], level: 'N1',
                 },
                 {
@@ -176,7 +176,7 @@ export const n1Track = {
                 },
                 {
                     id: 'n1-w03-003', word: '統合', reading: 'とうごう',
-                    meaning_zh: '整合為一體',
+                    meaning_zh: '整合（系統、組織等）',
                     example: '顧客の二重登録を防ぐため、両社の会員台帳を統合する。',
                     example_zh: '為避免客戶重複登錄，兩家公司將整合會員名冊。',
                     tags: ['noun', 'business'], level: 'N1',
@@ -185,7 +185,7 @@ export const n1Track = {
                     id: 'n1-w03-004', word: '発足', reading: 'ほっそく',
                     meaning_zh: '正式成立',
                     example: '共同出資で発足した新会社が、初の特許を取得した。',
-                    example_zh: '雙方共同出資成立的新公司取得了第一項專利。',
+                    example_zh: '合資成立的新公司取得了第一項專利。',
                     tags: ['noun', 'business'], level: 'N1',
                 },
                 {
@@ -206,13 +206,13 @@ export const n1Track = {
                     id: 'n1-w03-007', word: '携わる', reading: 'たずさわる',
                     meaning_zh: '參與某項工作',
                     example: '統合作業に携わる社員を両社から募った。',
-                    example_zh: '兩家公司都向內部招募參與整合作業的員工。',
+                    example_zh: '參與整合作業的員工是從兩家公司招募的。',
                     tags: ['verb', 'business'], level: 'N1',
                 },
                 {
                     id: 'n1-w03-008', word: '結束', reading: 'けっそく',
                     meaning_zh: '團結一致',
-                    example: '共同開発の危機を救ったのは、両社の技術者の結束だった。',
+                    example: '共同開発を危機から救ったのは、両社の技術者の結束だった。',
                     example_zh: '這次共同開發遇上危機，多虧兩家公司的工程師團結一致，才化險為夷。',
                     tags: ['noun', 'business'], level: 'N1',
                 },
@@ -295,7 +295,7 @@ export const n1Track = {
                 },
                 {
                     id: 'n1-w04-009', word: '委託', reading: 'いたく',
-                    meaning_zh: '委外辦理',
+                    meaning_zh: '委託他人辦理',
                     example: '保守業務を委託する範囲について、両社の見解が分かれた。',
                     example_zh: '對於哪些維護工作要委外，兩家公司的看法不同。',
                     tags: ['noun', 'business'], level: 'N1',
@@ -332,7 +332,7 @@ export const n1Track = {
                     id: 'n1-w05-003', word: '是正', reading: 'ぜせい',
                     meaning_zh: '導正缺失',
                     example: '点検記録を後から書き換える慣行を是正します。',
-                    example_zh: '我們會導正事後竄改檢查紀錄的陋習。',
+                    example_zh: '我們會改正事後改寫檢查紀錄的做法。',
                     tags: ['noun', 'business'], level: 'N1',
                 },
                 {
@@ -346,7 +346,7 @@ export const n1Track = {
                     id: 'n1-w05-005', word: '追及', reading: 'ついきゅう',
                     meaning_zh: '追究到底',
                     example: '会見では、発表が遅れた理由について厳しい追及を受けた。',
-                    example_zh: '在記者會上，我們因為延遲公布消息而受到嚴厲追問。',
+                    example_zh: '記者會上，我們被嚴厲追問為何延遲公布消息。',
                     tags: ['noun', 'business'], level: 'N1',
                 },
                 {
@@ -393,7 +393,7 @@ export const n1Track = {
             words: [
                 {
                     id: 'n1-w06-001', word: '権限', reading: 'けんげん',
-                    meaning_zh: '決策權限',
+                    meaning_zh: '職務上的權限',
                     example: '承認に時間がかかるため、発注の権限を支店長に移した。',
                     example_zh: '為了縮短簽核時間，我們把下單權限移交給分公司主管。',
                     tags: ['noun', 'business'], level: 'N1',
@@ -402,7 +402,7 @@ export const n1Track = {
                     id: 'n1-w06-002', word: '統率', reading: 'とうそつ',
                     meaning_zh: '統領指揮',
                     example: '再編後の大所帯を統率するには、部門を越えた信頼が要る。',
-                    example_zh: '要帶領重整後的大團隊，主管得取得各部門的信任。',
+                    example_zh: '要帶領重整後的大團隊，需要跨部門的互信。',
                     tags: ['noun', 'business'], level: 'N1',
                 },
                 {
@@ -416,7 +416,7 @@ export const n1Track = {
                     id: 'n1-w06-004', word: '格差', reading: 'かくさ',
                     meaning_zh: '條件差距',
                     example: '合併前から残る賃金格差の解消に労使で取り組む。',
-                    example_zh: '勞資雙方將共同消除合併前遺留下來的薪資差距。',
+                    example_zh: '勞資雙方將共同努力，設法消除合併前遺留的薪資差距。',
                     tags: ['noun', 'business'], level: 'N1',
                 },
                 {
@@ -456,7 +456,7 @@ export const n1Track = {
                 },
                 {
                     id: 'n1-w06-010', word: '担う', reading: 'になう',
-                    meaning_zh: '肩負重任',
+                    meaning_zh: '承擔；負責',
                     example: '採用後の人材育成は現場の主任が担う体制に改めた。',
                     example_zh: '制度調整後，新進人員的培育改由第一線主管負責。',
                     tags: ['verb', 'business'], level: 'N1',
@@ -493,7 +493,7 @@ export const n1Track = {
                     id: 'n1-w07-004', word: '打ち切る', reading: 'うちきる',
                     meaning_zh: '中止進行',
                     example: '先方は、今月中に回答がなければ交渉を打ち切る構えだ。',
-                    example_zh: '對方已表明，若本月內仍未收到答覆，就打算中止談判。',
+                    example_zh: '若本月內仍未收到答覆，對方打算中止談判。',
                     tags: ['verb', 'business'], level: 'N1',
                 },
                 {
@@ -568,7 +568,7 @@ export const n1Track = {
                 },
                 {
                     id: 'n1-w08-004', word: 'をもって', reading: 'をもって',
-                    meaning_zh: '以此為期限',
+                    meaning_zh: '以某個時間點為界',
                     example: '本年三月末日をもって、紙の申請書の配布を終了する。',
                     example_zh: '紙本申請書發放至今年三月底為止。',
                     tags: ['grammar', 'business'], level: 'N1',
@@ -633,7 +633,7 @@ export const n1Track = {
                     id: 'n1-w09-002', word: '一概に', reading: 'いちがいに',
                     meaning_zh: '一概而論',
                     example: '人口が減れば商店街も衰退するとは一概に言えない。',
-                    example_zh: '不能一概而論，認為人口一減少，商店街就會沒落。',
+                    example_zh: '不能一概認定人口減少就必然導致商店街沒落。',
                     tags: ['adv', 'business'], level: 'N1',
                 },
                 {
@@ -652,7 +652,7 @@ export const n1Track = {
                 },
                 {
                     id: 'n1-w09-005', word: '踏まえる', reading: 'ふまえる',
-                    meaning_zh: '將前提納入考量',
+                    meaning_zh: '根據；將…納入考量',
                     example: 'この調査の前提を踏まえると、別の解釈も成り立つ。',
                     example_zh: '把這項調查的前提納入考量後，也可以得出另一種解釋。',
                     tags: ['verb', 'business'], level: 'N1',
@@ -680,7 +680,7 @@ export const n1Track = {
                 },
                 {
                     id: 'n1-w09-009', word: '一様', reading: 'いちよう',
-                    meaning_zh: '全都一個樣',
+                    meaning_zh: '一致；相同',
                     example: '同じ制度でも、働く人への影響は決して一様ではない。',
                     example_zh: '即使是同一套制度，對不同工作者的影響也不盡相同。',
                     tags: ['adj', 'business'], level: 'N1',
@@ -822,14 +822,14 @@ export const n1Track = {
                     id: 'n1-w11-007', word: 'をおいて', reading: 'をおいて',
                     meaning_zh: '除…之外別無其他',
                     example: '初代所長には、現場を知り尽くした林部長をおいて適任者はおりません。',
-                    example_zh: '首任所長一職，除了熟知現場的林部長，再也沒有更適合的人選。',
+                    example_zh: '除了熟悉第一線情況的林部長，沒有其他人適合擔任首任所長。',
                     tags: ['grammar', 'business'], level: 'N1',
                 },
                 {
                     id: 'n1-w11-008', word: 'の極み', reading: 'のきわみ',
                     meaning_zh: '達到極點',
                     example: '創業者にこの日をご覧いただけなかったことは、痛恨の極みです。',
-                    example_zh: '沒能讓創辦人親眼見到這一天，我們深感遺憾。',
+                    example_zh: '沒能讓創辦人親眼見到這一天，我們遺憾至極。',
                     tags: ['grammar', 'business'], level: 'N1',
                 },
                 {
@@ -877,8 +877,8 @@ export const n1Track = {
                 {
                     id: 'n1-w12-004', word: '類推', reading: 'るいすい',
                     meaning_zh: '類比推論',
-                    example: '一社の成功例から業界全体の先行きを類推するのは難しい。',
-                    example_zh: '很難從一家公司的成功案例，推論整個產業未來的走向。',
+                    example: '客層が似ている既存店の売上から、新店の売上を類推した。',
+                    example_zh: '我們參考客群相近的既有門市銷售額，推估新門市的銷售額。',
                     tags: ['noun', 'business'], level: 'N1',
                 },
                 {

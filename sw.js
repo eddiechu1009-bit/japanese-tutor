@@ -1,6 +1,6 @@
 // 只管理本專案的快取（同一個 github.io 網域可能有其他專案）
 const CACHE_PREFIX = 'jp-tutor-';
-const CACHE_NAME = CACHE_PREFIX + 'v10';
+const CACHE_NAME = CACHE_PREFIX + 'v11';
 const ASSETS = [
     './',
     './index.html',
