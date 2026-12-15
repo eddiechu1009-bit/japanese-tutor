@@ -101,7 +101,7 @@ function renderCard() {
                 <div class="flashcard ${isFlipped ? 'flipped' : ''}" id="flashcard">
                     <div class="flashcard__face flashcard__front">
                         <div class="flashcard__word">${furigana(card.word, card.reading)}</div>
-                        ${card.reading && card.reading !== card.word ? `<div class="flashcard__reading jp">${escapeHTML(card.reading)}</div>` : ''}
+                        ${card.reading && card.reading !== card.word && !/[一-龯㐀-䶿々]/.test(card.word) ? `<div class="flashcard__reading jp">${escapeHTML(card.reading)}</div>` : ''}
                         ${hasTTS ? `
                         <div class="flashcard__audio">
                             <button class="audio-btn" title="播放發音" aria-label="播放單字發音" onclick="event.stopPropagation(); window.JT.speakWord()">

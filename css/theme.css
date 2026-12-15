@@ -355,3 +355,13 @@ progress::-moz-progress-bar { background: var(--accent-primary); border-radius: 
 @media (max-width: 520px) {
   .line-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* 單字卡：正反兩面疊在同一格，卡片高度跟著內容長，手機上不再截掉字 */
+.flashcard { display: grid; min-height: 0; }
+.flashcard__face { position: relative; inset: auto; grid-area: 1 / 1; min-height: 300px; height: auto; padding: 28px 22px 22px; overflow-wrap: anywhere; }
+.flashcard__word ruby rt { font-size: .38em; letter-spacing: .08em; }
+.flashcard__word { line-height: 1.5; }
+@media (max-width: 768px) {
+  .flashcard__face { min-height: 240px; padding: 24px 16px 18px; }
+  .flashcard__example { font-size: 1.05rem; }
+}
