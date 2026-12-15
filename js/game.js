@@ -96,6 +96,19 @@ export function setTrack(track) {
     user.track = track;
     Store.setUser(user);
 }
+// 第一次打開要先選程度；已經有學習紀錄或選過路線的舊使用者不用再選
+export function needsLevelChoice(user = Store.getUser()) {
+    if (user.levelChosen || user.track) return false;
+    return Store.getStudyDates().size === 0;
+}
+export function chooseTrack(track) {
+    if (!TRACKS[track]) return;
+    const user = Store.getUser();
+    user.track = track;
+    user.levelChosen = true;
+    Store.setUser(user);
+}
+
 export function getScore(progress, track, week) {
     const v = progress.weeklyTests[testKey(track, week)];
     return typeof v === 'number' ? v : null;

@@ -2,7 +2,14 @@ import { renderDashboard } from './dashboard.js';
 import { renderFlashcard, flipCard, rateCard, resetSession, speakWord, speakWordSlow, speakExample, speakExampleSlow, setAutoplay, autoplayCurrent } from './flashcard.js';
 import { renderBadges } from './badges.js';
 import { injectSprite } from './icons.js';
-import { toggleSound, renderSoundButton, checkBadges } from './game.js';
+import { toggleSound, renderSoundButton, checkBadges, chooseTrack as pickTrack, TRACKS, toast } from './game.js';
+
+function chooseTrack(id) {
+    pickTrack(id);
+    if (location.hash && location.hash !== '#dashboard') location.hash = '#dashboard';
+    else navigate();
+    toast(`已選擇 ${TRACKS[id].name}（${id}），從第 1 站出發`);
+}
 import { renderDialogue, openDialogue, closeDialogue, revealLine, completeDialogue, switchDialogueTab } from './dialogue.js';
 import { renderProgress, exportBackup, importBackup, switchTrack } from './progress.js';
 import { renderReview, startReview, answerQuiz, nextQuestion, resetQuiz } from './review.js';
@@ -106,6 +113,7 @@ window.JT = {
     quickStart,
     exportBackup,
     switchTrack,
+    chooseTrack,
     importBackup,
 };
 

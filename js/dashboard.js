@@ -1,7 +1,43 @@
 import { Store } from './store.js';
 import { getToday, getDailyProverb, getDayOfWeek, addDays, parseDate, escapeHTML } from './utils.js';
 import { getTodayRemaining } from './flashcard.js';
-import { getStation, getLevel, getXP, XP, icon, TRACKS, getTrack, getTrackWeek, getScore } from './game.js';
+import { getStation, getLevel, getXP, XP, icon, TRACKS, TRACK_IDS, getTrack, getTrackWeek, getScore, needsLevelChoice } from './game.js';
+
+const LEVEL_HINTS = {
+    N4: { who: '剛開始學，或想從商務基本說法練起', words: '名刺・会議・お世話になっております' },
+    N3: { who: '看得懂簡單日文，想獨立處理日常業務', words: '見積・納期・恐れ入りますが' },
+    N2: { who: '能讀一般文章，要帶人、談判、寫企劃', words: '妥当・譲歩・に際して' },
+    N1: { who: '要面對經營會議、正式公文與公開致詞', words: '是正・妥結・二の足を踏む' },
+};
+
+function renderLevelChoice() {
+    return `
+    <div class="view">
+        <header class="page-heading"><div>
+            <div class="overline">${icon('train')} 歡迎搭乘通勤日語</div>
+            <h1>先選你的程度</h1>
+            <p class="page-sub">每個程度是一條 12 站的路線，每週一站。之後隨時可以在「路線」頁換。</p>
+        </div></header>
+        <ul class="level-pick">
+            ${TRACK_IDS.map(id => {
+                const t = TRACKS[id], h = LEVEL_HINTS[id];
+                return `<li><button type="button" class="level-card" onclick="window.JT.chooseTrack('${id}')">
+                    <span class="level-card__id mono">${id}</span>
+                    <span class="level-card__body"><strong>${t.name}</strong><span>${h.who}</span><small lang="ja">${h.words}</small></span>
+                    ${icon('arrow')}
+                </button></li>`;
+            }).join('')}
+        </ul>
+        <p class="small level-note">不確定的話從 N4 開始：卡片上的詞都看得懂，就到「路線」頁換高一級。</p>
+        <div class="slab side-note level-howto">
+            <h2>${icon('book')}每天約 20 分鐘</h2>
+            <p>1. 單字卡：做完今天的份量，單字和例句都能聽發音。</p>
+            <p>2. 開口練：AI 對話或情境對話。</p>
+            <p>3. 週測（選做）：答對 70% 就前往下一站。</p>
+            <p>學習紀錄只存在這台裝置。建議把網頁加到手機主畫面。</p>
+        </div>
+    </div>`;
+}
 
 const pad2 = n => String(n).padStart(2, '0');
 const BARCODE = '<svg class="barcode" aria-hidden="true" viewBox="0 0 46 20" preserveAspectRatio="none"><path fill="currentColor" d="M0 0h2v20H0zm4 0h1v20H4zm3 0h4v20H7zm6 0h2v20h-2zm5 0h1v20h-1zm3 0h3v20h-3zm5 0h1v20h-1zm3 0h2v20h-2zm5 0h4v20h-4zm6 0h1v20h-1zm3 0h3v20h-3z"/></svg>';
@@ -10,6 +46,7 @@ const checked = `<span class="checked tick">${icon('check')}已完成</span>`;
 
 export function renderDashboard() {
     const user = Store.getUser();
+    if (needsLevelChoice(user)) return renderLevelChoice();
     const progress = Store.getProgress();
     const today = getToday();
     const track = getTrack(user);
