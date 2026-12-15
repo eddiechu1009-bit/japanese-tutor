@@ -4,7 +4,7 @@ import { renderBadges } from './badges.js';
 import { injectSprite } from './icons.js';
 import { toggleSound, renderSoundButton, checkBadges } from './game.js';
 import { renderDialogue, openDialogue, closeDialogue, revealLine, completeDialogue, switchDialogueTab } from './dialogue.js';
-import { renderProgress, exportBackup, importBackup } from './progress.js';
+import { renderProgress, exportBackup, importBackup, switchTrack } from './progress.js';
 import { renderReview, startReview, answerQuiz, nextQuestion, resetQuiz } from './review.js';
 import { renderJLPT, selectJLPTLevel, backToJLPTOverview, backToJLPTLevel, startJLPTExam, answerJLPT, nextJLPTQuestion } from './jlpt.js';
 import { renderAIChat, sendAIMessage, sendAISuggestion, resetAIChat, saveGeminiKey, changeGeminiKey, speakAI, initAIChat, toggleVoiceInput, selectAITopic, backToTopics, endSession, addToSRS, addAllToSRS, switchVoiceLang, quickStart, leaveAIChat } from './ai-chat.js';
@@ -105,6 +105,7 @@ window.JT = {
     switchVoiceLang,
     quickStart,
     exportBackup,
+    switchTrack,
     importBackup,
 };
 

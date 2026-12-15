@@ -1,7 +1,7 @@
 import { Store } from './store.js';
 import { getToday, getDailyProverb, getDayOfWeek, addDays, parseDate, escapeHTML } from './utils.js';
 import { getTodayRemaining } from './flashcard.js';
-import { getStation, getLevel, getXP, XP, icon } from './game.js';
+import { getStation, getLevel, getXP, XP, icon, TRACKS, getTrack, getTrackWeek, getScore } from './game.js';
 
 const pad2 = n => String(n).padStart(2, '0');
 const BARCODE = '<svg class="barcode" aria-hidden="true" viewBox="0 0 46 20" preserveAspectRatio="none"><path fill="currentColor" d="M0 0h2v20H0zm4 0h1v20H4zm3 0h4v20H7zm6 0h2v20h-2zm5 0h1v20h-1zm3 0h3v20h-3zm5 0h1v20h-1zm3 0h2v20h-2zm5 0h4v20h-4zm6 0h1v20h-1zm3 0h3v20h-3z"/></svg>';
@@ -12,7 +12,10 @@ export function renderDashboard() {
     const user = Store.getUser();
     const progress = Store.getProgress();
     const today = getToday();
-    const station = getStation(user.currentWeek);
+    const track = getTrack(user);
+    const line = TRACKS[track];
+    const week = getTrackWeek(track, user);
+    const station = getStation(week, track);
 
     // 首頁和卡片頁共用同一套「今天剩餘額度」
     const { newToday, reviewToday } = getTodayRemaining();
@@ -26,7 +29,8 @@ export function renderDashboard() {
     const cardDone = cardsLeft === 0 && todayLog.reviewed > 0;
     const talkDone = todayActs.includes('ai') || todayActs.includes('dialogue');
     const quizDone = todayActs.includes('quiz') || todayActs.includes('jlpt');
-    const weekPassed = typeof progress.weeklyTests[user.currentWeek] === 'number' && progress.weeklyTests[user.currentWeek] >= 70;
+    const weekScore = getScore(progress, track, week);
+    const weekPassed = weekScore !== null && weekScore >= 70;
     const doneCount = [cardDone, talkDone, quizDone].filter(Boolean).length;
     const nextTask = !cardDone && cardsLeft > 0 ? 'card' : !talkDone ? 'talk' : !quizDone ? 'quiz' : null;
 
@@ -73,9 +77,9 @@ export function renderDashboard() {
 
         <article class="hero" aria-label="本週學習站">
             <div class="ticket-body"><div class="hero-copy">
-                <div class="line-label">${icon('train')} 東京出差線 <i class="sep" aria-hidden="true"></i><span>第 ${pad2(station.week)} 週</span></div>
+                <div class="line-label">${icon('train')} ${line.name} · ${line.range} <i class="sep" aria-hidden="true"></i><span>第 ${pad2(station.week)} 週</span></div>
                 <div class="station-heading"><h2>${escapeHTML(station.name)}</h2><span class="roman" lang="en">${escapeHTML(station.roman)}</span></div>
-                <p>${escapeHTML(station.topic)}・${escapeHTML(station.description.split('、')[0])}</p>
+                <p>${escapeHTML(station.topic)}・${escapeHTML(station.description.split('、')[0].replace(/。$/, ''))}</p>
                 <a class="action light" href="${hero.href}"><span>${hero.label}</span>${icon('arrow')}</a>
             </div><svg class="landscape" role="img" aria-label="${station.art === 'bridge' ? '石橋與街燈插畫' : '紅磚站舍插畫'}" viewBox="0 0 616 240"><use href="#${station.art}-print"/></svg></div>
             <div class="stub" aria-hidden="true"><strong lang="ja">乗車券</strong><span class="week">${pad2(station.week)}</span><span class="of">/ 12</span>${BARCODE}</div>

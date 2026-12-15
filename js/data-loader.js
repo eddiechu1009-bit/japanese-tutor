@@ -11,6 +11,11 @@ import { week10 } from '../data/vocabulary/week10.js';
 import { week11 } from '../data/vocabulary/week11.js';
 import { week12 } from '../data/vocabulary/week12.js';
 import { keigoBasics } from '../data/grammar/keigo-basics.js';
+import { n3Track } from '../data/tracks/n3.js';
+import { n2Track } from '../data/tracks/n2.js';
+import { n1Track } from '../data/tracks/n1.js';
+
+const trackData = [n3Track, n2Track, n1Track];
 
 const vocabularyData = [week01, week02, week03, week04, week05, week06, week07, week08, week09, week10, week11, week12];
 
@@ -44,7 +49,7 @@ function getBuiltinCards() {
     if (builtinCache) return builtinCache;
     const cards = [];
     vocabularyData.forEach((week, i) => {
-        week.words.forEach(w => cards.push({ ...w, week: i + 1, level: w.level || null }));
+        week.words.forEach(w => cards.push({ ...w, week: i + 1, level: w.level || null, track: 'N4' }));
     });
     keigoBasics.forEach(g => {
         cards.push({
@@ -55,8 +60,15 @@ function getBuiltinCards() {
             example: g.examples[0].jp,
             example_zh: g.examples[0].zh,
             tags: ['grammar'],
+            track: 'N4',
             level: g.level || null,
             week: g.week || null,
+        });
+    });
+    // N3／N2／N1 路線：每條 12 週
+    trackData.forEach(t => {
+        (t?.weeks || []).forEach(wk => {
+            (wk.words || []).forEach(w => cards.push({ ...w, week: wk.week, level: w.level || t.level, track: t.level }));
         });
     });
     builtinCache = cards;

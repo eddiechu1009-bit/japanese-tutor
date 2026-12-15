@@ -2,35 +2,51 @@ import { Store } from './store.js';
 import { getCardStatus } from './srs.js';
 import { getToday, addDays, formatDate } from './utils.js';
 import { getAllCardIds } from './data-loader.js';
-import { STATIONS, getStation, icon } from './game.js';
+import { TRACKS, TRACK_IDS, setTrack, getTrack, getTrackWeek, getScore, getStation, icon } from './game.js';
 
 const pad2 = n => String(n).padStart(2, '0');
 
 function renderRoute(user, progress) {
-    const passed = w => typeof progress.weeklyTests[w] === 'number' && progress.weeklyTests[w] >= 70;
-    const passedCount = STATIONS.filter(s => passed(s.week)).length;
-    const here = getStation(user.currentWeek);
-    const stops = STATIONS.map(s => {
-        const status = passed(s.week) ? 'passed' : s.week === user.currentWeek ? 'current' : s.week > user.currentWeek ? 'locked' : 'current';
+    const track = getTrack(user);
+    const line = TRACKS[track];
+    const cur = getTrackWeek(track, user);
+    const passed = w => { const v = getScore(progress, track, w); return v !== null && v >= 70; };
+    const passedCount = line.stations.filter(s => passed(s.week)).length;
+    const here = getStation(cur, track);
+    const tabs = TRACK_IDS.map(id => {
+        const t = TRACKS[id];
+        const n = t.stations.filter(s => { const v = getScore(progress, id, s.week); return v !== null && v >= 70; }).length;
+        return `<button type="button" class="line-tab ${id === track ? 'on' : ''}" aria-pressed="${id === track}" onclick="window.JT.switchTrack('${id}')"><b>${id}</b><span>${escapeText(t.name)}</span><small class="mono">${String(n).padStart(2, '0')} / 12</small></button>`;
+    }).join('');
+    const stops = line.stations.map(s => {
+        const status = passed(s.week) ? 'passed' : s.week > cur ? 'locked' : 'current';
         const label = { passed: '已通過', current: '進行中', locked: '未解鎖' }[status];
-        const best = progress.weeklyTests[s.week];
+        const best = getScore(progress, track, s.week);
         const gate = status === 'locked' ? `通過第 ${s.week - 1} 週的週測後開放。`
             : status === 'passed' ? `已通過，最佳成績 ${best}%。可以回來複習。`
             : '本週課程已開放，週測答對 70% 就能前往下一站。';
         const links = status === 'locked' ? '' : `<a class="text-link" href="#review" onclick="setTimeout(()=>window.JT.startReview(${s.week}), 60)">前往${escapeText(s.topic)}週測 ${icon('arrow')}</a>`;
         return `<li class="route-stop ${status}"><span class="node" aria-hidden="true">${icon({ passed: 'check', current: 'train', locked: 'lock' }[status])}</span>
-            <details ${s.week === user.currentWeek ? 'open' : ''}><summary class="stop-toggle"><span class="stop-number">W${pad2(s.week)}</span><span class="stop-main"><strong>${escapeText(s.name)}</strong><small>${escapeText(s.topic)}</small></span><span class="stop-state">${label}</span>${icon('turn', 'row-chevron')}</summary>
+            <details ${s.week === cur ? 'open' : ''}><summary class="stop-toggle"><span class="stop-number">W${pad2(s.week)}</span><span class="stop-main"><strong>${escapeText(s.name)}</strong><small>${escapeText(s.topic)}</small></span><span class="stop-state">${label}</span>${icon('turn', 'row-chevron')}</summary>
             <div class="stop-detail"><p>${escapeText(s.scene)}</p><p class="small">${gate}</p>${links}</div></details></li>`;
     }).join('');
     return `
-        <header class="page-heading"><div><div class="overline">${icon('route')} 商務日語 · N4 → N3</div><h1>東京出差線</h1><p class="page-sub">從台北報到，到東京獨立接案。點站名看該週的工作情境。</p></div></header>
+        <header class="page-heading"><div><div class="overline">${icon('route')} 商務日語 · ${line.range}</div><h1>${escapeText(line.name)}</h1><p class="page-sub">${escapeText(line.intro)}點站名看該週的工作情境。</p></div></header>
+        <div class="line-tabs" role="group" aria-label="選擇 JLPT 等級路線">${tabs}</div>
+        <p class="small line-note">換路線後，新卡改從那一級出；已經學過的卡照常複習。每條路線的進度分開記。</p>
         <div class="route-layout">
             <ol class="slab route-list" aria-label="十二站課程順序">${stops}</ol>
             <figure class="slab itinerary"><div class="mini-print"><strong>沿線風景 · ${escapeText(here.name)}</strong><svg viewBox="0 0 616 240" aria-hidden="true"><use href="#${here.art}-print"/></svg></div>
                 <figcaption><div class="flex-between"><h2>乘車紀錄</h2><b class="mono">${pad2(passedCount)} / 12</b></div>
-                <p class="rule">已通過 ${passedCount} 站，目前在第 ${user.currentWeek} 週的${escapeText(here.name)}。</p>
+                <p class="rule">已通過 ${passedCount} 站，目前在第 ${cur} 週的${escapeText(here.name)}。</p>
                 <p class="rule">當週週測答對至少 70% 即可前進。舊站可以回去複習。</p></figcaption></figure>
         </div>`;
+}
+
+export function switchTrack(id) {
+    setTrack(id);
+    const main = document.getElementById('main-content');
+    if (main) main.innerHTML = renderProgress();
 }
 
 function escapeText(v) {

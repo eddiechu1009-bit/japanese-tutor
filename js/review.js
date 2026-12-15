@@ -2,13 +2,15 @@ import { Store } from './store.js';
 import { shuffle, escapeHTML } from './utils.js';
 import { getAllCards } from './data-loader.js';
 import { curriculum } from '../data/curriculum.js';
-import { awardXP, hasEvent, playTone, getStation, XP } from './game.js';
+import { awardXP, hasEvent, playTone, getStation, XP, TRACKS, getTrack, getTrackWeek, setTrackWeek, testKey, getScore, icon } from './game.js';
 
 let quizQuestions = [];
 let currentQuestion = 0;
 let score = 0;
 let selectedAnswer = null;
 let showingResult = false;
+let quizTrack = 'N4';
+let lastGained = 0;
 let quizWeek = null;          // 這一場考的是第幾週（舊版用 currentWeek 記分，重考會記錯週）
 let resultMessage = '';
 
@@ -23,30 +25,35 @@ export function renderReview() {
         return renderQuizResult();
     }
 
+    const track = getTrack(user);
+    const line = TRACKS[track];
+    const currentWeek = getTrackWeek(track, user);
+
     return `
     <div class="view">
-        <div class="view__header">
-            <div class="view__title">週測驗</div>
-            <div class="view__subtitle">完成測驗以解鎖下一週的內容</div>
-        </div>
+        <header class="page-heading"><div>
+            <div class="overline">${icon('pencil')} ${line.name} · ${line.range}</div>
+            <h1>週測驗</h1>
+            <p class="page-sub">當週答對 70% 就能前往下一站。<a class="text-link" href="#progress">換路線</a>　<a class="text-link" href="#jlpt">JLPT 分項練習</a></p>
+        </div></header>
 
         <div class="dialogue-grid">
-            ${curriculum.map(week => {
-                const testScore = progress.weeklyTests[week.week];
-                const isUnlocked = week.week <= user.currentWeek;
-                const isPassed = typeof testScore === 'number' && testScore >= 70;
+            ${line.stations.map(st => {
+                const testScore = getScore(progress, track, st.week);
+                const isUnlocked = st.week <= currentWeek;
+                const isPassed = testScore !== null && testScore >= 70;
                 return `
                 <div class="scenario-card ${isPassed ? 'scenario-card--done' : ''}"
-                     onclick="${isUnlocked ? `window.JT.startReview(${week.week})` : ''}"
-                     style="${!isUnlocked ? 'opacity:0.5;cursor:not-allowed;' : ''}">
+                     ${isUnlocked ? `onclick="window.JT.startReview(${st.week})" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.JT.startReview(${st.week})}"` : 'aria-disabled="true"'}
+                     style="${!isUnlocked ? 'opacity:0.55;cursor:not-allowed;' : ''}">
                     <div class="scenario-card__header">
-                        <span class="scenario-card__icon">📝</span>
-                        ${typeof testScore === 'number' ? `<span class="badge ${isPassed ? 'badge--success' : 'badge--warning'}">最佳 ${testScore}%</span>` : ''}
-                        ${!isUnlocked ? '<span class="badge badge--warning">🔒</span>' : ''}
+                        <span class="stop-number">W${String(st.week).padStart(2, '0')}</span>
+                        ${testScore !== null ? `<span class="badge ${isPassed ? 'badge--success' : 'badge--warning'}">最佳 ${testScore}%</span>` : ''}
+                        ${!isUnlocked ? `<span class="badge badge--warning">${icon('lock')} 未解鎖</span>` : ''}
                     </div>
-                    <div class="scenario-card__title">第 ${week.week} 週測驗</div>
-                    <div class="scenario-card__subtitle jp">${week.theme_jp}</div>
-                    <div class="scenario-card__desc">${week.theme_zh} — ${week.description}</div>
+                    <div class="scenario-card__title">${escapeHTML(st.name)}</div>
+                    <div class="scenario-card__subtitle">${escapeHTML(st.topic)}</div>
+                    <div class="scenario-card__desc">${escapeHTML(st.scene)}</div>
                 </div>
                 `;
             }).join('')}
@@ -69,9 +76,9 @@ function pickDistractors(pool, correct, field, n = 3) {
     return out;
 }
 
-function generateQuiz(week) {
+function generateQuiz(week, track) {
     const allCards = getAllCards().filter(c => !c.custom);
-    const weekCards = allCards.filter(c => c.week === week && c.tags?.[0] !== 'grammar');
+    const weekCards = allCards.filter(c => c.week === week && (c.track || 'N4') === track && c.tags?.[0] !== 'grammar');
     if (weekCards.length === 0) return [];
 
     // 一半「日→中」認得意思，一半「中→日」想得出日文（較接近實際要用的能力）
@@ -153,38 +160,34 @@ function renderQuizResult() {
     const total = quizQuestions.length;
     const percent = Math.round((score / total) * 100);
     const passed = percent >= 70;
+    const st = getStation(quizWeek, quizTrack);
+    const wk = String(quizWeek).padStart(2, '0');
 
     return `
     <div class="view">
-        <div class="session-complete">
-            <div class="session-complete__icon">${passed ? '🎊' : '📚'}</div>
-            <div class="session-complete__title">
-                ${passed ? '恭喜通過！' : '再加油！'}
-            </div>
-            <div class="session-complete__stats">
-                <div class="stat-card">
-                    <div class="stat-card__value">${score}/${total}</div>
-                    <div class="stat-card__label">答對題數</div>
+        <div class="practice-layout" style="grid-template-columns:minmax(0,640px);justify-content:center">
+            <article class="slab study-sheet receipt">
+                <div class="sheet-head"><span>${icon('ticket')}第 ${wk} 週 · ${escapeHTML(st.name)}</span><span>週測票根</span></div>
+                <div aria-hidden="true" class="result-seal ${passed ? '' : 'retry'}"><small>WEEK ${wk}</small>${passed ? '通過' : '復習'}</div>
+                <h2>${passed ? `${escapeHTML(st.topic)}，通過！` : `再熟悉一下${escapeHTML(st.topic)}`}</h2>
+                <p class="score">${score} / ${total}</p>
+                <p class="small">答對 ${percent}% · 通過門檻 70%</p>
+                <div class="receipt-line"><span>本場經驗值</span><b>+${lastGained} XP</b></div>
+                <div class="arrival">${icon(passed ? 'train' : 'repeat')}${escapeHTML(resultMessage)}</div>
+                <div class="result-actions">
+                    <a class="action" href="${passed ? '#progress' : '#flashcard'}">${passed ? '查看路線' : '複習單字卡'} ${icon('arrow')}</a>
+                    <button type="button" class="text-link" onclick="window.JT.resetQuiz()">返回週測清單</button>
                 </div>
-                <div class="stat-card">
-                    <div class="stat-card__value">${percent}%</div>
-                    <div class="stat-card__label">正確率</div>
-                </div>
-            </div>
-            <p style="color: var(--text-secondary); margin-bottom: var(--space-6);">
-                ${resultMessage}
-            </p>
-            <button class="btn btn--primary btn--large" onclick="window.JT.resetQuiz()">
-                返回週測清單
-            </button>
+            </article>
         </div>
     </div>
     `;
 }
 
-export function startReview(week) {
+export function startReview(week, track = getTrack()) {
+    quizTrack = TRACKS[track] ? track : 'N4';
     quizWeek = week;
-    quizQuestions = generateQuiz(week);
+    quizQuestions = generateQuiz(week, quizTrack);
     currentQuestion = 0;
     score = 0;
     selectedAnswer = null;
@@ -218,27 +221,28 @@ export function nextQuestion() {
     if (currentQuestion >= quizQuestions.length) {
         const total = quizQuestions.length;
         const percent = Math.round((score / total) * 100);
-        const user = Store.getUser();
+        const key = testKey(quizTrack, quizWeek);
+        const currentWeek = getTrackWeek(quizTrack);
+        const lastWeek = TRACKS[quizTrack].stations.length;
 
-        // 成績記在「實際考的那一週」；只有通過「目前這一週」才往前解鎖
-        Store.saveWeeklyTest(quizWeek, percent);
+        // 成績記在「實際考的那一條路線的那一週」；只有通過「目前這一週」才往前解鎖
+        Store.saveWeeklyTest(key, percent);
         // 每場交卷 +10；該週第一次及格再 +30（只發一次）
-        const firstPass = percent >= 70 && !hasEvent(`pass:${quizWeek}`);
+        const firstPass = percent >= 70 && !hasEvent(`pass:${key}`);
         const gained = firstPass
-            ? awardXP(XP.quiz + XP.pass, `pass:${quizWeek}`, '週測首次及格')
+            ? awardXP(XP.quiz + XP.pass, `pass:${key}`, '週測首次及格')
             : awardXP(XP.quiz, null, '週測交卷');
-        if (percent >= 70 && quizWeek === user.currentWeek && user.currentWeek < curriculum.length) {
-            user.currentWeek++;
-            Store.setUser(user);
-            resultMessage = `已解鎖第 ${user.currentWeek} 週「${getStation(user.currentWeek).name}」！`;
+        lastGained = gained;
+        if (percent >= 70 && quizWeek === currentWeek && currentWeek < lastWeek) {
+            setTrackWeek(quizTrack, currentWeek + 1);
+            resultMessage = `已解鎖第 ${currentWeek + 1} 週「${getStation(currentWeek + 1, quizTrack).name}」！`;
         } else if (percent >= 70) {
-            resultMessage = quizWeek === curriculum.length && quizWeek === user.currentWeek
-                ? '12 週課程全部完成，之後用 AI 對話和 JLPT 練習持續維持。'
+            resultMessage = quizWeek === lastWeek && quizWeek === currentWeek
+                ? `${TRACKS[quizTrack].name} 12 站全部通過，可以換下一條路線。`
                 : '複習通過（只更新這一週的最佳成績）。';
         } else {
             resultMessage = '需要 70% 以上才能解鎖下一週，先去單字卡複習這週的詞再來。';
         }
-        resultMessage += `　本場 +${gained} XP`;
 
         const main = document.getElementById('main-content');
         if (main) main.innerHTML = renderQuizResult();
@@ -253,6 +257,7 @@ export function resetQuiz() {
     currentQuestion = 0;
     score = 0;
     quizWeek = null;
+    quizTrack = 'N4';
     const main = document.getElementById('main-content');
     if (main) main.innerHTML = renderReview();
 }

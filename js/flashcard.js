@@ -3,7 +3,7 @@ import { getDueCards, reviewCard, getNextInterval } from './srs.js';
 import { getToday, shuffle, escapeHTML } from './utils.js';
 import { getAllCards, getAllCardIds } from './data-loader.js';
 import { speak, speakSlow, isSpeechSupported, hasJapaneseVoice } from './speech.js';
-import { awardXP, playTone, XP } from './game.js';
+import { awardXP, playTone, XP, getTrack } from './game.js';
 
 let sessionCards = [];
 let currentIndex = 0;
@@ -17,7 +17,13 @@ let cardMap = new Map();
 export function getTodayRemaining() {
     const settings = Store.getSettings();
     const log = Store.getDailyLog();
-    const { due, newCards } = getDueCards(getAllCardIds(), getAllCards());
+    const allCards = getAllCards();
+    const track = getTrack();
+    const trackOf = new Map(allCards.map(c => [c.id, c.custom ? 'custom' : (c.track || 'N4')]));
+    const res = getDueCards(allCards.map(c => c.id), allCards);
+    const due = res.due;
+    // 新卡只從目前路線（和 AI 教室加入的自訂卡）出；已學過的卡不論路線都照排程複習
+    const newCards = res.newCards.filter(id => { const t = trackOf.get(id); return t === track || t === 'custom'; });
     const newLeft = Math.max(0, settings.newCardsPerDay - log.new);
     const reviewLeft = Math.max(0, settings.reviewLimit - (log.reviewed - log.new));
     return {
