@@ -4,7 +4,7 @@ import { getToday, addDays } from './utils.js';
 const MIN_EASE = 1.3;
 const INITIAL_EASE = 2.5;
 
-export function createNewCard(cardId) {
+export function createNewCard() {
     return {
         ease: INITIAL_EASE,
         interval: 0,
@@ -15,99 +15,74 @@ export function createNewCard(cardId) {
     };
 }
 
-export function reviewCard(cardId, quality) {
-    let card = Store.getCardSRS(cardId) || createNewCard(cardId);
-    const today = getToday();
-
-    card.history = [...card.history.slice(-4), quality];
-    card.lastReview = today;
-
+// 只算排程、不寫入：預覽按鈕上的時間與實際儲存共用同一套規則
+function schedule(card, quality) {
+    const next = { ...card, history: [...(card.history || []).slice(-9), quality] };
     if (quality < 3) {
-        card.reps = 0;
-        card.interval = 1;
+        // 重來／困難：今天這一輪結束前再練一次，明天再出現
+        next.reps = 0;
+        next.interval = 1;
     } else {
-        card.reps += 1;
-        if (card.reps === 1) {
-            card.interval = 1;
-        } else if (card.reps === 2) {
-            card.interval = 3;
-        } else {
-            card.interval = Math.round(card.interval * card.ease);
-        }
+        next.reps = (card.reps || 0) + 1;
+        if (next.reps === 1) next.interval = quality === 4 ? 3 : 1;
+        else if (next.reps === 2) next.interval = quality === 4 ? 6 : 3;
+        else next.interval = Math.max(card.interval + 1, Math.round(card.interval * card.ease * (quality === 4 ? 1.3 : 1)));
     }
+    next.ease = Math.max(MIN_EASE, card.ease + (0.1 - (4 - quality) * (0.08 + (4 - quality) * 0.02)));
+    return next;
+}
 
-    card.ease = card.ease + (0.1 - (4 - quality) * (0.08 + (4 - quality) * 0.02));
-    if (card.ease < MIN_EASE) card.ease = MIN_EASE;
-
+export function reviewCard(cardId, quality) {
+    const existing = Store.getCardSRS(cardId);
+    const card = schedule(existing || createNewCard(), quality);
+    const today = getToday();
+    card.lastReview = today;
     card.due = addDays(today, card.interval);
     Store.setCardSRS(cardId, card);
-    return card;
+    return { card, wasNew: !existing || !existing.lastReview };
 }
 
 export function getDueCards(allCardIds, allCards) {
     const today = getToday();
+    const srs = Store.getSRS();          // 一次讀取，不要每張卡都 parse 一次
     const due = [];
     const newCards = [];
 
     for (const id of allCardIds) {
-        const card = Store.getCardSRS(id);
-        if (!card) {
+        const card = srs[id];
+        if (!card || !card.lastReview) {
             newCards.push(id);
         } else if (card.due <= today) {
             due.push(id);
         }
     }
 
-    // Interleave newCards by JLPT level (N5 -> N4 -> N3 -> repeat)
+    // 新卡依課程順序（第 1 週先），同週內 N5 → N4 → N3 交錯
     if (allCards && newCards.length > 0) {
-        const levelOrder = ['N5', 'N4', 'N3'];
         const cardMap = new Map(allCards.map(c => [c.id, c]));
-        const buckets = { N5: [], N4: [], N3: [] };
-
-        for (const id of newCards) {
-            const cardData = cardMap.get(id);
-            const level = (cardData && cardData.level) || 'N4';
-            if (buckets[level]) {
-                buckets[level].push(id);
-            } else {
-                buckets['N4'].push(id);
-            }
-        }
-
-        const interleaved = [];
-        let placed = true;
-        while (placed) {
-            placed = false;
-            for (const lvl of levelOrder) {
-                if (buckets[lvl].length > 0) {
-                    interleaved.push(buckets[lvl].shift());
-                    placed = true;
-                }
-            }
-        }
-
-        return { due, newCards: interleaved };
+        const levelRank = { N5: 0, N4: 1, N3: 2, N2: 3, N1: 4 };
+        newCards.sort((a, b) => {
+            const ca = cardMap.get(a) || {}, cb = cardMap.get(b) || {};
+            const wa = ca.custom ? -1 : (ca.week || 99), wb = cb.custom ? -1 : (cb.week || 99);
+            if (wa !== wb) return wa - wb;
+            return (levelRank[ca.level] ?? 1) - (levelRank[cb.level] ?? 1);
+        });
     }
 
     return { due, newCards };
 }
 
-export function getCardStatus(cardId) {
-    const card = Store.getCardSRS(cardId);
-    if (!card) return 'new';
+export function getCardStatus(cardId, srs) {
+    const card = srs ? srs[cardId] : Store.getCardSRS(cardId);
+    if (!card || !card.lastReview) return 'new';
     if (card.interval >= 21) return 'mature';
-    if (card.reps > 0) return 'learning';
-    return 'new';
+    return 'learning';
 }
 
 export function getNextInterval(cardId, quality) {
-    const card = Store.getCardSRS(cardId) || createNewCard(cardId);
-    if (quality < 3) return '< 1天';
-    let interval;
-    if (card.reps === 0) interval = 1;
-    else if (card.reps === 1) interval = 3;
-    else interval = Math.round(card.interval * card.ease);
-
+    if (quality < 3) return '本輪再練';
+    const card = Store.getCardSRS(cardId) || createNewCard();
+    const interval = schedule(card, quality).interval;
     if (interval === 1) return '1天';
     if (interval < 7) return `${interval}天`;
     if (interval < 30) return `${Math.round(interval / 7)}週`;

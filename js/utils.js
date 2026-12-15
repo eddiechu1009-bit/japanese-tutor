@@ -1,27 +1,51 @@
+// 日期一律用「裝置當地的日曆日」(YYYY-MM-DD)。
+// 舊版用 toISOString()（UTC），台灣早上 8 點前的學習會被算到前一天。
+function pad(n) { return String(n).padStart(2, '0'); }
+
+export function toDateStr(d) {
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+// 'YYYY-MM-DD' 解析成當地午夜（new Date('YYYY-MM-DD') 會當成 UTC）
+export function parseDate(dateStr) {
+    const [y, m, d] = String(dateStr).split('-').map(Number);
+    return new Date(y, (m || 1) - 1, d || 1);
+}
+
 export function getToday() {
-    return new Date().toISOString().split('T')[0];
+    return toDateStr(new Date());
 }
 
 export function getDayOfWeek(dateStr) {
     const days = ['日', '一', '二', '三', '四', '五', '六'];
-    return days[new Date(dateStr).getDay()];
+    return days[parseDate(dateStr).getDay()];
 }
 
 export function formatDate(dateStr) {
-    const d = new Date(dateStr);
+    const d = parseDate(dateStr);
     return `${d.getMonth() + 1}/${d.getDate()}`;
 }
 
 export function daysBetween(date1, date2) {
-    const d1 = new Date(date1);
-    const d2 = new Date(date2);
-    return Math.floor((d2 - d1) / (1000 * 60 * 60 * 24));
+    const d1 = parseDate(date1);
+    const d2 = parseDate(date2);
+    return Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
 }
 
 export function addDays(dateStr, days) {
-    const d = new Date(dateStr);
+    const d = parseDate(dateStr);
     d.setDate(d.getDate() + days);
-    return d.toISOString().split('T')[0];
+    return toDateStr(d);
+}
+
+// 外來文字（使用者輸入、AI 回覆、自訂卡片）放進 innerHTML 前一律先跳脫
+export function escapeHTML(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
 export function getWeekNumber(dateStr) {

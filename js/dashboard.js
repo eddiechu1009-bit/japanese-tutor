@@ -1,7 +1,6 @@
 import { Store } from './store.js';
-import { getDueCards } from './srs.js';
-import { getToday, getGreeting, getDailyProverb, getDayOfWeek, addDays } from './utils.js';
-import { getAllCardIds, getAllCards } from './data-loader.js';
+import { getToday, getGreeting, getDailyProverb, getDayOfWeek, addDays, parseDate, escapeHTML } from './utils.js';
+import { getTodayRemaining } from './flashcard.js';
 
 const AI_TOPIC_NAMES = { free: '自由', intro: '介紹', email: '郵件', phone: '電話', meeting: '會議', keigo: '敬語', negotiate: '談判', travel: '出差' };
 
@@ -46,7 +45,7 @@ function renderAIStatsCard(progress) {
                     <span class="today-stat__label">糾正次數</span>
                 </div>
                 <div class="today-stat">
-                    <span class="today-stat__value">${AI_TOPIC_NAMES[favoriteTopic] || favoriteTopic}</span>
+                    <span class="today-stat__value">${escapeHTML(AI_TOPIC_NAMES[favoriteTopic] || favoriteTopic)}</span>
                     <span class="today-stat__label">最常練習</span>
                 </div>
             </div>
@@ -60,26 +59,35 @@ export function renderDashboard() {
     const progress = Store.getProgress();
     const today = getToday();
 
-    const allIds = getAllCardIds();
-    const allCards = getAllCards();
-    const { due, newCards } = getDueCards(allIds, allCards);
-    const todayNewLimit = settings.newCardsPerDay;
-    const todayReviewCount = due.length;
-    const todayNewCount = Math.min(newCards.length, todayNewLimit);
+    // 首頁和卡片頁共用同一套「今天剩餘額度」
+    const { newToday, reviewToday } = getTodayRemaining();
+    const todayReviewCount = reviewToday;
+    const todayNewCount = newToday;
     const totalToday = todayReviewCount + todayNewCount;
 
-    const todayLog = progress.dailyLog[today] || { reviewed: 0, correct: 0, new: 0 };
+    const todayLog = Store.getDailyLog(today);
     const proverb = getDailyProverb();
+    const studyDates = Store.getStudyDates();
+    const todayActs = progress.studyDays[today] || [];
+    const streak = Store.getCurrentStreak();
+
+    // 每日三件事：卡片做完、開口練一次、（加分）週測或 JLPT
+    const plan = [
+        { done: totalToday === 0 && todayLog.reviewed > 0, label: '單字卡：做完今天的份量', href: '#flashcard', hint: totalToday > 0 ? `還有 ${totalToday} 張` : '' },
+        { done: todayActs.includes('ai') || todayActs.includes('dialogue'), label: '開口練：AI 對話 5 分鐘或一個情境', href: '#ai-chat', hint: '' },
+        { done: todayActs.includes('quiz') || todayActs.includes('jlpt'), label: '加分：週測或 JLPT 一個分項', href: '#review', hint: '選做' },
+    ];
+    const planDone = plan.filter(p => p.done).length;
 
     const weekDays = [];
-    const dayOfWeek = new Date(today).getDay();
+    const dayOfWeek = parseDate(today).getDay();
     const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
     for (let i = 0; i < 7; i++) {
         const d = addDays(today, mondayOffset + i);
         weekDays.push({
             date: d,
             label: getDayOfWeek(d),
-            done: !!progress.dailyLog[d],
+            done: studyDates.has(d),
             isToday: d === today,
         });
     }
@@ -116,6 +124,18 @@ export function renderDashboard() {
                 ` : ''}
             </div>
 
+            <div class="card daily-plan">
+                <div class="today-card__greeting">每日三件事（${planDone}/3）</div>
+                <ul style="list-style:none;padding:0;margin:var(--space-2,8px) 0 0">
+                    ${plan.map(p => `
+                    <li style="display:flex;gap:8px;align-items:center;padding:6px 0">
+                        <span aria-hidden="true">${p.done ? '✅' : '⬜'}</span>
+                        <a href="${p.href}" style="flex:1">${p.label}</a>
+                        <span style="font-size:12px;opacity:.7">${p.hint}</span>
+                    </li>`).join('')}
+                </ul>
+            </div>
+
             <div class="ai-quick-start card" onclick="location.hash='#ai-chat'; setTimeout(()=>window.JT.quickStart(), 100)">
                 <div class="ai-quick-start__icon">⚡</div>
                 <div class="ai-quick-start__body">
@@ -125,8 +145,8 @@ export function renderDashboard() {
             </div>
 
             <div class="card streak-card">
-                <div class="streak-card__flame">${user.streakDays > 0 ? '🔥' : '💤'}</div>
-                <div class="streak-card__count">${user.streakDays}</div>
+                <div class="streak-card__flame">${streak > 0 ? '🔥' : '💤'}</div>
+                <div class="streak-card__count">${streak}</div>
                 <div class="streak-card__label">連續學習天數</div>
             </div>
 

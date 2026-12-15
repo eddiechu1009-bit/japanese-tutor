@@ -1,6 +1,6 @@
 import { Store } from './store.js';
-import { getDueCards, reviewCard, getNextInterval, createNewCard } from './srs.js';
-import { getToday, shuffle } from './utils.js';
+import { getDueCards, reviewCard, getNextInterval } from './srs.js';
+import { getToday, shuffle, escapeHTML } from './utils.js';
 import { getAllCards, getAllCardIds } from './data-loader.js';
 import { speak, speakSlow, isSpeechSupported } from './speech.js';
 
@@ -8,37 +8,51 @@ let sessionCards = [];
 let currentIndex = 0;
 let isFlipped = false;
 let sessionStats = { reviewed: 0, correct: 0, newLearned: 0 };
+let sessionDate = null;
+let requeued = new Set();   // 本輪按過「重來／困難」的卡，只再排一次
+let cardMap = new Map();
+
+// 今天還能學幾張新卡、複習幾張：以「今天實際作答」扣掉，開卡沒作答不算
+export function getTodayRemaining() {
+    const settings = Store.getSettings();
+    const log = Store.getDailyLog();
+    const { due, newCards } = getDueCards(getAllCardIds(), getAllCards());
+    const newLeft = Math.max(0, settings.newCardsPerDay - log.new);
+    const reviewLeft = Math.max(0, settings.reviewLimit - (log.reviewed - log.new));
+    return {
+        due, newCards,
+        newToday: Math.min(newLeft, newCards.length),
+        reviewToday: Math.min(reviewLeft, due.length),
+    };
+}
 
 function buildSession() {
-    const settings = Store.getSettings();
-    const allIds = getAllCardIds();
     const allCards = getAllCards();
-    const { due, newCards } = getDueCards(allIds, allCards);
+    cardMap = new Map(allCards.map(c => [c.id, c]));
+    const { due, newCards, newToday, reviewToday } = getTodayRemaining();
 
-    const reviewCards = shuffle(due).slice(0, settings.reviewLimit);
-    const newToStudy = newCards.slice(0, settings.newCardsPerDay);
+    const reviewCards = shuffle(due).slice(0, reviewToday);
+    const newToStudy = newCards.slice(0, newToday);
 
-    newToStudy.forEach(id => {
-        Store.setCardSRS(id, createNewCard(id));
-    });
-
-    sessionCards = shuffle([...reviewCards, ...newToStudy]);
+    sessionCards = [...reviewCards, ...newToStudy];
     currentIndex = 0;
     isFlipped = false;
-    sessionStats = { reviewed: 0, correct: 0, newLearned: newToStudy.length };
+    requeued = new Set();
+    sessionDate = getToday();
+    sessionStats = { reviewed: 0, correct: 0, newLearned: 0 };
 }
 
 function getCardData(cardId) {
-    const allCards = getAllCards();
-    return allCards.find(c => c.id === cardId);
+    return cardMap.get(cardId) || getAllCards().find(c => c.id === cardId);
 }
 
 function furigana(word, reading) {
-    if (!word || !reading) return word || '';
-    if (word === reading) return `<span class="jp">${word}</span>`;
-    const hasKanji = /[一-龯㐀-䶿]/.test(word);
-    if (!hasKanji) return `<span class="jp">${word}</span>`;
-    return `<ruby class="jp">${word}<rt>${reading}</rt></ruby>`;
+    const w = escapeHTML(word);
+    if (!word || !reading) return w;
+    if (word === reading) return `<span class="jp">${w}</span>`;
+    const hasKanji = /[一-龯㐀-䶿々]/.test(word);
+    if (!hasKanji) return `<span class="jp">${w}</span>`;
+    return `<ruby class="jp">${w}<rt>${escapeHTML(reading)}</rt></ruby>`;
 }
 
 function renderCard() {
@@ -71,7 +85,7 @@ function renderCard() {
                 <div class="flashcard ${isFlipped ? 'flipped' : ''}" id="flashcard">
                     <div class="flashcard__face flashcard__front">
                         <div class="flashcard__word">${furigana(card.word, card.reading)}</div>
-                        <div class="flashcard__reading jp">${card.reading}</div>
+                        ${card.reading && card.reading !== card.word ? `<div class="flashcard__reading jp">${escapeHTML(card.reading)}</div>` : ''}
                         ${hasTTS ? `
                         <div class="flashcard__audio" onclick="event.stopPropagation(); window.JT.speakWord()">
                             <button class="audio-btn" title="播放發音">
@@ -83,13 +97,13 @@ function renderCard() {
                             </button>
                         </div>
                         ` : ''}
-                        <div class="flashcard__type">${card.tags ? card.tags[0] : ''}</div>
+                        <div class="flashcard__type">${escapeHTML(card.tags ? card.tags[0] : '')}${card.level ? ` · ${escapeHTML(card.level)}` : ''}${card.week ? ` · 第${card.week}週` : ''}</div>
                         <div class="flashcard__hint">點擊翻面</div>
                     </div>
                     <div class="flashcard__face flashcard__back">
-                        <div class="flashcard__meaning">${card.meaning_zh}</div>
-                        <div class="flashcard__example jp-serif">${card.example}</div>
-                        <div class="flashcard__example-zh">${card.example_zh}</div>
+                        <div class="flashcard__meaning">${escapeHTML(card.meaning_zh)}</div>
+                        <div class="flashcard__example jp-serif" lang="ja">${escapeHTML(card.example)}</div>
+                        <div class="flashcard__example-zh">${escapeHTML(card.example_zh)}</div>
                         ${hasTTS ? `
                         <div class="flashcard__audio" onclick="event.stopPropagation(); window.JT.speakExample()">
                             <button class="audio-btn" title="播放例句">
@@ -134,7 +148,8 @@ function renderComplete() {
     <div class="view">
         <div class="session-complete">
             <div class="session-complete__icon">🎉</div>
-            <div class="session-complete__title">今日學習完成！</div>
+            <div class="session-complete__title">這一輪完成！</div>
+            <p style="text-align:center;color:var(--text-secondary,#666)">今天還可以去「AI 對話」或「情境對話」練口說，連續學習天數一樣會累積。</p>
             <div class="session-complete__stats">
                 <div class="stat-card">
                     <div class="stat-card__value">${sessionStats.reviewed}</div>
@@ -156,7 +171,8 @@ function renderComplete() {
 }
 
 export function renderFlashcard() {
-    if (sessionCards.length === 0 || currentIndex >= sessionCards.length) {
+    // 換日、或上一輪做完：重新依今天剩餘額度組一輪
+    if (sessionCards.length === 0 || currentIndex >= sessionCards.length || sessionDate !== getToday()) {
         buildSession();
     }
     if (sessionCards.length === 0) {
@@ -164,8 +180,8 @@ export function renderFlashcard() {
         <div class="view">
             <div class="empty-state">
                 <div class="empty-state__icon">📭</div>
-                <div class="empty-state__title">今天沒有需要學習的卡片</div>
-                <p>所有卡片都已複習完畢，明天再來吧！</p>
+                <div class="empty-state__title">今天的卡片都完成了 👏</div>
+                <p>新卡與複習都達到今日額度。明天會有新的到期卡；今天可以去 AI 對話或情境對話練口說。</p>
                 <br>
                 <a href="#dashboard" class="btn btn--secondary">回到首頁</a>
             </div>
@@ -176,6 +192,7 @@ export function renderFlashcard() {
 }
 
 export function flipCard() {
+    if (currentIndex >= sessionCards.length) return;
     isFlipped = !isFlipped;
     const el = document.getElementById('flashcard');
     const btns = document.getElementById('rating-buttons');
@@ -202,15 +219,26 @@ export function speakExample() {
 }
 
 export function rateCard(quality) {
+    // 還沒翻面、或這一輪已結束：不評分（避免鍵盤快捷鍵寫出 undefined 卡）
+    if (!isFlipped || currentIndex >= sessionCards.length) return;
     const cardId = sessionCards[currentIndex];
-    reviewCard(cardId, quality);
+    if (!cardId || ![1, 2, 3, 4].includes(quality)) return;
 
-    sessionStats.reviewed++;
-    if (quality >= 3) sessionStats.correct++;
+    const { wasNew } = reviewCard(cardId, quality);
+    const firstTimeThisSession = !requeued.has(cardId);
 
-    const today = getToday();
-    Store.logDailyStudy(today, 1, quality >= 3 ? 1 : 0, 0);
-    Store.updateStreak(today);
+    if (firstTimeThisSession) {
+        sessionStats.reviewed++;
+        if (quality >= 3) sessionStats.correct++;
+        if (wasNew) sessionStats.newLearned++;
+        Store.logDailyStudy(getToday(), 1, quality >= 3 ? 1 : 0, wasNew ? 1 : 0);
+        Store.markStudyDay('cards');
+    }
+    // 答不出來的卡：本輪最後再出現一次
+    if (quality < 3 && firstTimeThisSession) {
+        requeued.add(cardId);
+        sessionCards.push(cardId);
+    }
 
     currentIndex++;
     isFlipped = false;

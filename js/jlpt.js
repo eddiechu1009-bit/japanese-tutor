@@ -10,6 +10,14 @@ let examScore = 0;
 let examSelectedAnswer = null;
 let examShowingResult = false;
 
+const SECTION_NAMES = { vocabulary: '語彙', grammar: '文法', reading: '読解' };
+
+// 每次出題都重新洗選項，正解跟著移動（舊版正解幾乎都在第一個選項）
+function shuffleOptions(q) {
+    const order = shuffle(q.options.map((_, i) => i));
+    return { ...q, options: order.map(i => q.options[i]), correct: order.indexOf(q.correct) };
+}
+
 export function renderJLPT() {
     if (examQuestions.length > 0 && examIndex < examQuestions.length) {
         return renderExamQuestion();
@@ -123,6 +131,7 @@ function renderLevelDetail() {
     const level = jlptLevels[currentLevel];
     const progress = Store.getProgress();
     const scores = progress.jlptScores?.[currentLevel] || {};
+    const attempts = (progress.jlptAttempts || []).filter(a => a.level === currentLevel).length;
 
     return `
     <div class="view">
@@ -144,7 +153,7 @@ function renderLevelDetail() {
                 <div class="stat-card__label">目標漢字量</div>
             </div>
             <div class="stat-card">
-                <div class="stat-card__value">${Object.keys(scores).length}</div>
+                <div class="stat-card__value">${attempts}</div>
                 <div class="stat-card__label">已做次數</div>
             </div>
             <div class="stat-card">
@@ -158,19 +167,19 @@ function renderLevelDetail() {
                 <div class="scenario-card__icon">📝</div>
                 <div class="scenario-card__title">語彙（單字）</div>
                 <div class="scenario-card__desc">讀音、語意、用法題</div>
-                ${scores.vocabulary ? `<span class="badge badge--success">${scores.vocabulary}%</span>` : ''}
+                ${typeof scores.vocabulary === 'number' ? `<span class="badge badge--success">最佳 ${scores.vocabulary}%</span>` : ''}
             </div>
             <div class="scenario-card" onclick="window.JT.startJLPTExam('${currentLevel}', 'grammar')">
                 <div class="scenario-card__icon">✏️</div>
                 <div class="scenario-card__title">文法</div>
                 <div class="scenario-card__desc">文法選擇、句子組合</div>
-                ${scores.grammar ? `<span class="badge badge--success">${scores.grammar}%</span>` : ''}
+                ${typeof scores.grammar === 'number' ? `<span class="badge badge--success">最佳 ${scores.grammar}%</span>` : ''}
             </div>
             <div class="scenario-card" onclick="window.JT.startJLPTExam('${currentLevel}', 'reading')">
                 <div class="scenario-card__icon">📄</div>
                 <div class="scenario-card__title">読解（閱讀）</div>
                 <div class="scenario-card__desc">短文閱讀理解</div>
-                ${scores.reading ? `<span class="badge badge--success">${scores.reading}%</span>` : ''}
+                ${typeof scores.reading === 'number' ? `<span class="badge badge--success">最佳 ${scores.reading}%</span>` : ''}
             </div>
         </div>
     </div>
@@ -216,7 +225,7 @@ function renderExamQuestion() {
                         <button class="btn btn--secondary btn--block" style="text-align: left; justify-content: flex-start; ${btnStyle}"
                                 onclick="window.JT.answerJLPT(${i})"
                                 ${examShowingResult ? 'disabled' : ''}>
-                            <span class="jp">${i + 1}. ${opt}</span>
+                            <span class="jp" lang="ja">${i + 1}. ${opt}</span>
                         </button>
                         `;
                     }).join('')}
@@ -250,7 +259,7 @@ function renderExamResult() {
         <div class="session-complete">
             <div class="session-complete__icon">${passed ? '🎉' : '💪'}</div>
             <div class="session-complete__title">
-                ${currentLevel} ${currentSection} — ${passed ? '合格！' : '繼續加油！'}
+                ${currentLevel} ${SECTION_NAMES[currentSection] || currentSection} — ${passed ? '這一項練得不錯！' : '繼續加油！'}
             </div>
             <div class="session-complete__stats">
                 <div class="stat-card">
@@ -259,11 +268,11 @@ function renderExamResult() {
                 </div>
                 <div class="stat-card">
                     <div class="stat-card__value">${percent}%</div>
-                    <div class="stat-card__label">正確率</div>
+                    <div class="stat-card__label">本次分項正確率</div>
                 </div>
             </div>
             <p style="color: var(--text-secondary); margin-bottom: var(--space-6);">
-                ${passed ? '表現不錯！繼續保持。' : 'JLPT 合格基準約為 60%，再多練習幾次吧！'}
+                這是 ${total} 題的分項練習，不等於正式 JLPT 合格判定。${passed ? '繼續保持，換其他分項也練一次。' : '把錯的題目解析再看一次，明天再做一次。'}
             </p>
             <button class="btn btn--primary btn--large" onclick="window.JT.backToJLPTLevel()">
                 返回 ${currentLevel}
@@ -299,7 +308,7 @@ export function startJLPTExam(level, section) {
     const questions = mockQuestions[level]?.[section];
     if (!questions || questions.length === 0) return;
 
-    examQuestions = shuffle([...questions]);
+    examQuestions = shuffle([...questions]).map(shuffleOptions);
     examIndex = 0;
     examScore = 0;
     examSelectedAnswer = null;
@@ -334,10 +343,11 @@ export function nextJLPTQuestion() {
         if (!progress.jlptScores) progress.jlptScores = {};
         if (!progress.jlptScores[currentLevel]) progress.jlptScores[currentLevel] = {};
         const prev = progress.jlptScores[currentLevel][currentSection] || 0;
-        if (percent > prev) {
-            progress.jlptScores[currentLevel][currentSection] = percent;
+        if (percent > prev || !(currentSection in progress.jlptScores[currentLevel])) {
+            progress.jlptScores[currentLevel][currentSection] = Math.max(prev, percent);
         }
         Store.setProgress(progress);
+        Store.logJLPTAttempt(currentLevel, currentSection, examScore, total);
 
         const main = document.getElementById('main-content');
         if (main) main.innerHTML = renderExamResult();

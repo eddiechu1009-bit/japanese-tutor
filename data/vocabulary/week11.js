@@ -82,7 +82,7 @@ export const week11 = {
         {
             id: 'w11-012', word: 'ご趣味', reading: 'ごしゅみ',
             meaning_zh: '興趣（敬語）',
-            example: 'ご趣味は何でいらっしゃいますか。',
+            example: 'ご趣味は何ですか。',
             example_zh: '請問您的興趣是什麼？',
             tags: ['noun', 'keigo']
         },

@@ -1,6 +1,9 @@
 let japaneseVoice = null;
+// 有些瀏覽器／WebView 沒有語音合成：不能在模組一載入就碰 speechSynthesis，否則整個 app 打不開
+const hasTTS = typeof window !== 'undefined' && 'speechSynthesis' in window;
 
 function findJapaneseVoice() {
+    if (!hasTTS) return null;
     if (japaneseVoice) return japaneseVoice;
     const voices = speechSynthesis.getVoices();
     japaneseVoice = voices.find(v => v.lang === 'ja-JP') ||
@@ -9,7 +12,7 @@ function findJapaneseVoice() {
     return japaneseVoice;
 }
 
-if (speechSynthesis.onvoiceschanged !== undefined) {
+if (hasTTS && speechSynthesis.onvoiceschanged !== undefined) {
     speechSynthesis.onvoiceschanged = findJapaneseVoice;
 }
 

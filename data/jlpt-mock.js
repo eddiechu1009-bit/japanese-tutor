@@ -102,9 +102,9 @@ export const mockQuestions = {
             {
                 id: 'n3g05', type: '文法',
                 question: '説明書を読んだ（　）、まだわからない。',
-                options: ['にもかかわらず', 'おかげで', 'くせに', 'ものの'],
+                options: ['にもかかわらず', 'おかげで', 'くせに', 'ように'],
                 correct: 0,
-                explanation_zh: '「〜にもかかわらず」= 儘管...卻...（正式用法）。',
+                explanation_zh: '「〜にもかかわらず」= 儘管...卻...（正式用法）。「ものの」也能表示「雖然…但」，所以本題不放它當干擾選項。',
             },
         ],
         reading: [
@@ -128,16 +128,16 @@ export const mockQuestions = {
             {
                 id: 'n2v01', type: '言い換え',
                 question: '「あの会社は業績が（　）している」正しいのは？',
-                options: ['低迷', '低下', '下落', '減退'],
+                options: ['低迷', '低俗', '低級', '低温'],
                 correct: 0,
-                explanation_zh: '「低迷」常與「する」搭配，表示「低迷不振」。',
+                explanation_zh: '「業績が低迷している」= 業績低迷不振。另外「業績が低下している」也自然，但「低俗／低級／低温」不能形容業績。',
             },
             {
                 id: 'n2v02', type: '言い換え',
-                question: '彼の提案は（　）的だった。',
-                options: ['画期', '革新', '斬新', '抜本'],
-                correct: 2,
-                explanation_zh: '「斬新的」= 新穎的、創新的。常用於形容提案或設計。',
+                question: '彼の提案は（　）的なものだった。',
+                options: ['画期', '斬新', '新鮮', '最新'],
+                correct: 0,
+                explanation_zh: '「画期的」= 劃時代的、突破性的。「斬新」本身就是な形容詞（斬新な提案），不加「的」；「新鮮」「最新」也不接「的」。',
             },
             {
                 id: 'n2v03', type: '類義語',
@@ -272,7 +272,7 @@ export const mockQuestions = {
             },
             {
                 id: 'n1g02', type: '文法',
-                question: '社長（　）あろう人が、そんなことを言うとは。',
+                question: '社長（　）人が、そんなことを言うとは。',
                 options: ['ともあろう', 'たりとも', 'ならでは', 'にしても'],
                 correct: 0,
                 explanation_zh: '「〜ともあろう人が」= 身為...的人竟然...（驚訝/批評）。',
@@ -294,9 +294,9 @@ export const mockQuestions = {
             {
                 id: 'n1g05', type: '文法',
                 question: '景気回復の兆しは（　）見られない。',
-                options: ['いまだに', 'いまさら', 'いまにも', 'いまだ'],
+                options: ['いまだに', 'いまさら', 'いまにも', 'いまや'],
                 correct: 0,
-                explanation_zh: '「いまだに」= 至今仍然（沒有...）。強調持續未變。',
+                explanation_zh: '「いまだに」= 至今仍然（沒有...）。強調持續未變。（「いまだ」也可以，書面語感較重。）',
             },
         ],
         reading: [

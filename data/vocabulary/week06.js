@@ -5,8 +5,8 @@ export const week06 = {
         {
             id: 'w06-001', word: 'ていただけないでしょうか', reading: 'ていただけないでしょうか',
             meaning_zh: '能否請您...（最禮貌的請求）',
-            example: '資料をご確認いただけないでしょうか。',
-            example_zh: '能否請您確認一下資料？',
+            example: '資料を確認していただけないでしょうか。',
+            example_zh: '能否請您確認一下資料？（也可說：ご確認いただけないでしょうか）',
             tags: ['phrase', 'keigo']
         },
         {

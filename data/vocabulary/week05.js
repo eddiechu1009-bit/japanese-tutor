@@ -19,7 +19,7 @@ export const week05 = {
         {
             id: 'w05-003', word: '賛成', reading: 'さんせい',
             meaning_zh: '贊成',
-            example: 'その案に賛成でございます。',
+            example: 'その案に賛成です。',
             example_zh: '我贊成那個方案。',
             tags: ['noun', 'suru-verb'], level: 'N4'
         },

@@ -1,4 +1,6 @@
-const CACHE_NAME = 'jp-tutor-v5';
+// 只管理本專案的快取（同一個 github.io 網域可能有其他專案）
+const CACHE_PREFIX = 'jp-tutor-';
+const CACHE_NAME = CACHE_PREFIX + 'v6';
 const ASSETS = [
     './',
     './index.html',
@@ -46,6 +48,8 @@ const ASSETS = [
     './data/dialogues/advanced-scenarios.js',
     './data/dialogues/travel-scenarios.js',
     './data/dialogues/jlpt-scenarios.js',
+    './assets/icon-192.png',
+    './assets/icon-512.png',
 ];
 
 self.addEventListener('install', event => {
@@ -58,14 +62,31 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
     event.waitUntil(
         caches.keys().then(keys =>
-            Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+            Promise.all(keys.filter(k => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME).map(k => caches.delete(k)))
         )
     );
     self.clients.claim();
 });
 
+// network-first：有網路拿最新版並更新快取；離線時用快取（頁面導覽一律回 index.html）
 self.addEventListener('fetch', event => {
+    const req = event.request;
+    const url = new URL(req.url);
+    const scope = new URL(self.registration.scope);
+    if (req.method !== 'GET' || url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
+
     event.respondWith(
-        fetch(event.request).catch(() => caches.match(event.request))
+        fetch(req).then(res => {
+            if (res.ok) {
+                const copy = res.clone();
+                caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
+            }
+            return res;
+        }).catch(async () => {
+            const hit = await caches.match(req, { ignoreSearch: req.mode === 'navigate' });
+            if (hit) return hit;
+            if (req.mode === 'navigate') return caches.match('./index.html');
+            return Response.error();
+        })
     );
 });

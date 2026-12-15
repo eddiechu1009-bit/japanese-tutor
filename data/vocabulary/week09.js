@@ -54,8 +54,8 @@ export const week09 = {
         {
             id: 'w09-008', word: '条件', reading: 'じょうけん',
             meaning_zh: '條件',
-            example: '御社のご条件をお聞かせいただけますか。',
-            example_zh: '能告訴我貴公司的條件嗎？',
+            example: 'ご希望の取引条件をお聞かせいただけますか。',
+            example_zh: '能告訴我您希望的交易條件嗎？',
             tags: ['noun']
         },
         {

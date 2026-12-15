@@ -1,10 +1,35 @@
 import { Store } from './store.js';
-import { getToday } from './utils.js';
+import { getToday, escapeHTML } from './utils.js';
 import { speak, startListening, stopListening, isRecognitionSupported, getVoiceLang, toggleVoiceLang } from './speech.js';
 
-const GROQ_MODEL = 'llama-3.3-70b-versatile';
+// 2026-12-15 核對 Groq Rate Limits 頁：免費方案的聊天模型是這三個（每個模型每天約 100 次請求）。
+// 舊預設 llama-3.3-70b-versatile 已不在免費清單。
+const FREE_MODELS = [
+    { id: 'openai/gpt-oss-120b', label: 'gpt-oss-120b（預設）' },
+    { id: 'openai/gpt-oss-20b', label: 'gpt-oss-20b（較快）' },
+    { id: 'qwen/qwen3.8-27b', label: 'qwen3.8-27b' },
+];
+const DEFAULT_MODEL = FREE_MODELS[0].id;
 const GROQ_BASE = 'https://api.groq.com/openai/v1/chat/completions';
-const DEFAULT_KEY = '';
+const KEY_STORAGE = 'jt_groq_key';
+let voiceTimeout = null;
+const MODEL_STORAGE = 'jt_groq_model';
+
+function getModel() {
+    return localStorage.getItem(MODEL_STORAGE) || DEFAULT_MODEL;
+}
+
+// 推理型模型會先「思考」再回答；思考也吃 max_tokens，額度太小會回空白
+function requestOptions(model, maxTokens) {
+    const opts = { max_tokens: maxTokens };
+    if (model.startsWith('openai/gpt-oss')) opts.reasoning_effort = 'low';
+    if (model.startsWith('qwen/')) opts.reasoning_format = 'hidden';
+    return opts;
+}
+
+function stripThinking(text) {
+    return String(text || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+}
 
 const TOPICS = [
     {
@@ -86,8 +111,8 @@ const BASE_SYSTEM = `あなたは日本語会話パートナーです。生徒�
 → 請自我介紹。
 
 例（訂正時）：
-✗ 私は田中です → ✓ 田中と申します。
-→ 商務場合用「と申します」比較禮貌
+✗ 田中さんと申します → ✓ 田中と申します。
+→ 介紹自己時名字不加「さん」
 次は、部署を言ってみてください。
 → 接下來，試著說你的部門。
 
@@ -105,22 +130,49 @@ let isRecording = false;
 let currentTopic = null;
 let sessionSummary = null;
 let apiKey = '';
+let chatSession = 0;          // 換主題、離開頁面就 +1；晚到的回覆／語音結果若不是這一輪就丟掉
+let summaryId = null;
+
+// 舊版支援網址帶 ?key=，key 會留在瀏覽紀錄與分享連結裡。現在不再讀取，並把它從網址移除。
+(function migrateModel() {
+    try { if (localStorage.getItem(MODEL_STORAGE) === 'llama-3.3-70b-versatile') localStorage.removeItem(MODEL_STORAGE); } catch { /* ignore */ }
+})();
+
+(function stripKeyFromURL() {
+    try {
+        const url = new URL(window.location.href);
+        if (url.searchParams.has('key')) {
+            url.searchParams.delete('key');
+            history.replaceState(null, '', url.pathname + (url.search || '') + url.hash);
+            sessionStorage.setItem('jt_key_url_notice', '1');
+        }
+    } catch { /* ignore */ }
+})();
 
 function getApiKey() {
     if (apiKey) return apiKey;
-    const params = new URLSearchParams(window.location.search);
-    const urlKey = params.get('key');
-    if (urlKey) {
-        saveApiKey(urlKey);
-        return apiKey;
-    }
-    apiKey = localStorage.getItem('jt_groq_key') || DEFAULT_KEY;
+    apiKey = localStorage.getItem(KEY_STORAGE) || sessionStorage.getItem(KEY_STORAGE) || '';
     return apiKey;
 }
 
-function saveApiKey(key) {
+function saveApiKey(key, remember) {
     apiKey = key;
-    localStorage.setItem('jt_groq_key', key);
+    localStorage.removeItem(KEY_STORAGE);
+    sessionStorage.removeItem(KEY_STORAGE);
+    (remember ? localStorage : sessionStorage).setItem(KEY_STORAGE, key);
+}
+
+export function clearApiKey() {
+    apiKey = '';
+    localStorage.removeItem(KEY_STORAGE);
+    sessionStorage.removeItem(KEY_STORAGE);
+}
+
+function friendlyError(status, message) {
+    if (status === 401) return 'API Key 無效或已被刪除。請到「管理 API Key」重新貼上。';
+    if (status === 429) return `「${getModel()}」的免費額度暫時用完（每分鐘／每天有上限）。等一下再試，或到「管理 API Key」換另一個模型。`;
+    if (status === 404 || /model/i.test(message || '')) return `模型「${getModel()}」無法使用，可能已下架。請到「管理 API Key」換一個模型。`;
+    return message || `API error ${status}`;
 }
 
 function getSystemPrompt() {
@@ -133,13 +185,13 @@ async function callLLM(messages) {
     if (!key) throw new Error('NO_KEY');
 
     const body = {
-        model: GROQ_MODEL,
+        model: getModel(),
         messages: [
             { role: 'system', content: getSystemPrompt() },
             ...messages
         ],
         temperature: 0.8,
-        max_tokens: 150,
+        ...requestOptions(getModel(), 1024),
     };
 
     const res = await fetch(GROQ_BASE, {
@@ -153,15 +205,16 @@ async function callLLM(messages) {
 
     if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.error?.message || `API error ${res.status}`);
+        throw new Error(friendlyError(res.status, err.error?.message));
     }
 
     const data = await res.json();
-    return data.choices?.[0]?.message?.content || '（応答なし）';
+    return stripThinking(data.choices?.[0]?.message?.content) || '（沒有收到回覆，請再送一次）';
 }
 
+// 先跳脫再加格式：AI 回覆或使用者貼上的文字裡如果有 HTML，只會被當成文字顯示
 function formatMessage(text) {
-    return text
+    return escapeHTML(text)
         .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
         .replace(/^(→.*)$/gm, '<span class="ai-translation">$1</span>')
         .replace(/^(✗.*)$/gm, '<span class="ai-wrong">$1</span>')
@@ -179,7 +232,7 @@ function renderMessages() {
                 ${formatMessage(m.content)}
             </div>
             ${!isUser ? `
-            <button class="audio-btn ai-bubble__speak" onclick="window.JT.speakAI(this)" data-text="${m.content.replace(/"/g, '&quot;').replace(/[（）\(\)]/g, '')}">
+            <button class="audio-btn ai-bubble__speak" onclick="window.JT.speakAI(this)" data-text="${escapeHTML(m.content.replace(/[（）\(\)]/g, '').split('\n').filter(l => !l.trim().startsWith('→')).join(' '))}" aria-label="播放這句日文">
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
             </button>
             ` : ''}
@@ -210,6 +263,10 @@ function renderTopicSelect() {
             </div>
         </div>
 
+        <div style="text-align:right;margin:0 0 var(--space-3,12px)">
+            <button class="btn btn--ghost btn--sm" onclick="window.JT.changeGeminiKey()">🔑 管理 API Key</button>
+        </div>
+
         <div class="ai-topic-grid">
             ${TOPICS.map(t => `
             <div class="ai-topic-card" onclick="window.JT.selectAITopic('${t.id}')">
@@ -230,21 +287,7 @@ export function renderAIChat() {
     const key = getApiKey();
 
     if (!key) {
-        return `
-        <div class="view">
-            <div class="ai-setup">
-                <div class="ai-setup__icon">🤖</div>
-                <div class="ai-setup__title">AI 對話教室</div>
-                <div class="ai-setup__desc">請輸入你的 Groq API Key 開始練習</div>
-                <div class="ai-setup__form">
-                    <input type="password" id="api-key-input" class="ai-input"
-                           placeholder="gsk_..." value="">
-                    <button class="btn btn--primary" onclick="window.JT.saveGeminiKey()">開始學習</button>
-                </div>
-                <div class="ai-setup__note">Key 只存在你的瀏覽器，不會上傳到任何伺服器</div>
-            </div>
-        </div>
-        `;
+        return renderKeySetup();
     }
 
     if (!currentTopic) {
@@ -257,7 +300,7 @@ export function renderAIChat() {
             <div class="ai-chat-header__info">
                 <button class="ai-chat-header__back" onclick="window.JT.backToTopics()">←</button>
                 <span class="ai-chat-header__icon">${currentTopic.icon}</span>
-                <span class="ai-chat-header__title">${currentTopic.title}</span>
+                <span class="ai-chat-header__title">${escapeHTML(currentTopic.title)}</span>
             </div>
             <div class="ai-chat-header__actions">
                 <button class="btn btn--ghost btn--sm" onclick="window.JT.endSession()">結束練習</button>
@@ -288,6 +331,58 @@ export function renderAIChat() {
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
                 </button>
             </form>
+        </div>
+    </div>
+    `;
+}
+
+function renderKeySetup() {
+    const urlNotice = sessionStorage.getItem('jt_key_url_notice');
+    return `
+    <div class="view">
+        <div class="ai-setup" style="max-width:560px;margin:0 auto;text-align:left">
+            <div class="ai-setup__icon" style="text-align:center">🤖</div>
+            <div class="ai-setup__title" style="text-align:center">AI 對話教室：先放你自己的 API Key</div>
+            <div class="ai-setup__desc" style="text-align:center">每個人用自己的免費 Groq 帳號（免費方案就夠用），設定一次就好。</div>
+
+            ${urlNotice ? `<div class="card" style="padding:12px;margin:12px 0;border-left:3px solid var(--coral)">
+                網址裡的 key 已移除、沒有儲存。用網址帶 key 會留在瀏覽紀錄和分享連結裡，請改用下面的方式貼上；如果那個連結曾經傳給別人，建議到 Groq 刪掉那把 key 重建一把。
+            </div>` : ''}
+
+            <details open class="card" style="padding:12px 16px;margin:12px 0">
+                <summary style="cursor:pointer;font-weight:700">📘 3 分鐘取得免費 Key（第一次用請看）</summary>
+                <ol style="margin:10px 0 0;padding-left:22px;line-height:1.9;list-style:decimal">
+                    <li>打開 <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" style="color:var(--accent-light,#a5b4fc);text-decoration:underline">console.groq.com/keys ↗</a>，用 Google 帳號或 email 登入（免費）。</li>
+                    <li>按 <b>Create API Key</b>，名稱隨便取（例如 japanese）。</li>
+                    <li>複製畫面上 <code>gsk_</code> 開頭的那串字。<b>它只會顯示一次</b>，關掉就看不到了（沒關係，再建一把就好）。</li>
+                    <li>貼到下面的框，按「開始學習」。</li>
+                </ol>
+                <div style="font-size:13px;opacity:.85;margin-top:8px;line-height:1.7">
+                    • 免費方案每個模型每天約 100 次對話（2026-12 查核），一次 5–10 分鐘練習大約用 15–30 次；用完可以在下面換另一個模型，或明天再練。<br>
+                    • 手機和電腦要各貼一次（key 只存在那台裝置的瀏覽器）。
+                </div>
+            </details>
+
+            <div class="ai-setup__form" style="flex-direction:column;align-items:stretch;gap:8px">
+                <label for="api-key-input" style="font-size:14px">你的 Groq API Key</label>
+                <input type="password" id="api-key-input" class="ai-input" placeholder="gsk_..." value="" autocomplete="off" spellcheck="false">
+                <label style="font-size:14px;display:flex;gap:6px;align-items:center">
+                    <input type="checkbox" id="api-key-remember" checked> 記住在這台裝置（共用電腦請取消勾選，關掉分頁就會忘記）
+                </label>
+                <label for="api-model-input" style="font-size:14px">模型</label>
+                <select id="api-model-input" class="ai-input">
+                    ${FREE_MODELS.map(m => `<option value="${m.id}" ${m.id === getModel() ? 'selected' : ''}>${m.label}</option>`).join('')}
+                    ${FREE_MODELS.some(m => m.id === getModel()) ? '' : `<option value="${escapeHTML(getModel())}" selected>${escapeHTML(getModel())}（自訂）</option>`}
+                </select>
+                <div style="font-size:12px;opacity:.75">出現「額度用完」或「模型無法使用」時，換一個模型就好。</div>
+                <button class="btn btn--primary" onclick="window.JT.saveGeminiKey()">開始學習</button>
+            </div>
+
+            <div class="ai-setup__note" style="line-height:1.7;margin-top:12px">
+                🔒 <b>資料會去哪裡</b>：key 只存在你的瀏覽器，這個網站沒有後端、收不到你的 key。<br>
+                但練習時，你輸入的內容和對話紀錄會<b>直接送到 Groq</b> 產生回覆，所以不要輸入公司機密或個人資料。<br>
+                key 請勿分享給別人；外洩的話到 Groq 同一頁刪掉、重建一把即可。
+            </div>
         </div>
     </div>
     `;
@@ -328,10 +423,10 @@ function renderSummary() {
                     ${s.expressions.map((e, i) => `
                     <div class="ai-summary__item">
                         <div class="ai-summary__item-main">
-                            <span class="ai-summary__jp">${e.jp}</span>
-                            <span class="ai-summary__reading">${e.reading || ''}</span>
+                            <span class="ai-summary__jp" lang="ja">${escapeHTML(e.jp)}</span>
+                            <span class="ai-summary__reading">${escapeHTML(e.reading || '')}</span>
                         </div>
-                        <div class="ai-summary__zh">${e.zh}</div>
+                        <div class="ai-summary__zh">${escapeHTML(e.zh)}</div>
                         <button class="btn btn--ghost btn--sm ai-summary__add" onclick="window.JT.addToSRS(${i}, 'expression')">+ 加入複習</button>
                     </div>
                     `).join('')}
@@ -345,9 +440,9 @@ function renderSummary() {
                 <div class="ai-summary__list">
                     ${s.corrections.map((c, i) => `
                     <div class="ai-summary__item ai-summary__item--correction">
-                        <div class="ai-summary__wrong">✗ ${c.wrong}</div>
-                        <div class="ai-summary__correct">✓ ${c.correct}</div>
-                        <div class="ai-summary__explanation">${c.explanation}</div>
+                        <div class="ai-summary__wrong" lang="ja">✗ ${escapeHTML(c.wrong)}</div>
+                        <div class="ai-summary__correct" lang="ja">✓ ${escapeHTML(c.correct)}</div>
+                        <div class="ai-summary__explanation">${escapeHTML(c.explanation)}</div>
                         <button class="btn btn--ghost btn--sm ai-summary__add" onclick="window.JT.addToSRS(${i}, 'correction')">+ 加入複習</button>
                     </div>
                     `).join('')}
@@ -358,7 +453,7 @@ function renderSummary() {
             ${s.feedback ? `
             <div class="ai-summary__section">
                 <div class="ai-summary__section-title">💬 老師的話</div>
-                <div class="ai-summary__feedback">${s.feedback}</div>
+                <div class="ai-summary__feedback">${escapeHTML(s.feedback)}</div>
             </div>
             ` : ''}
 
@@ -377,6 +472,8 @@ export async function endSession() {
         return;
     }
 
+    const session = chatSession;
+    const topic = currentTopic;
     isLoading = true;
     refreshChat();
 
@@ -388,13 +485,13 @@ export async function endSession() {
 
         const key = getApiKey();
         const body = {
-            model: GROQ_MODEL,
+            model: getModel(),
             messages: [
                 { role: 'system', content: 'あなたは日本語教師です。指示通りにJSONのみを出力してください。' },
                 ...summaryMessages
             ],
             temperature: 0.3,
-            max_tokens: 800,
+            ...requestOptions(getModel(), 2048),
         };
 
         const res = await fetch(GROQ_BASE, {
@@ -409,31 +506,51 @@ export async function endSession() {
         if (!res.ok) throw new Error('API error');
 
         const data = await res.json();
-        const raw = data.choices?.[0]?.message?.content || '';
+        const raw = stripThinking(data.choices?.[0]?.message?.content);
         const jsonMatch = raw.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-            sessionSummary = JSON.parse(jsonMatch[0]);
-        } else {
-            sessionSummary = { expressions: [], corrections: [], feedback: raw };
-        }
+        sessionSummary = normalizeSummary(jsonMatch ? JSON.parse(jsonMatch[0]) : { feedback: raw });
     } catch (e) {
-        sessionSummary = { expressions: [], corrections: [], feedback: '⚠️ レポート生成に失敗しました。' };
+        sessionSummary = normalizeSummary({ feedback: '⚠️ 學習報告產生失敗（對話紀錄仍算今天有練習）。' });
     }
 
     isLoading = false;
-    Store.logAISession(getToday(), currentTopic.id, sessionSummary?.corrections?.length || 0);
+    if (session !== chatSession) return;   // 等待期間已換主題或離開頁面
+    summaryId = Date.now().toString(36);
+    Store.logAISession(getToday(), topic.id, sessionSummary.corrections.length);
+    if (location.hash !== '#ai-chat') return;
     const main = document.getElementById('main-content');
     if (main) main.innerHTML = renderSummary();
 }
 
-export function addToSRS(index, type) {
+// 模型回的 JSON 不一定照格式：只留字串欄位、陣列最多 5 筆
+function normalizeSummary(s) {
+    const str = v => (typeof v === 'string' ? v : v == null ? '' : String(v));
+    const arr = v => (Array.isArray(v) ? v.slice(0, 5) : []);
+    return {
+        expressions: arr(s?.expressions).map(e => ({ jp: str(e?.jp), reading: str(e?.reading), zh: str(e?.zh) })).filter(e => e.jp),
+        corrections: arr(s?.corrections).map(c => ({ wrong: str(c?.wrong), correct: str(c?.correct), explanation: str(c?.explanation) })).filter(c => c.correct),
+        feedback: str(s?.feedback),
+    };
+}
+
+function saveCustomCard(card) {
+    let customCards = [];
+    try { customCards = JSON.parse(localStorage.getItem('jt_custom_cards') || '[]'); } catch { customCards = []; }
+    if (!Array.isArray(customCards)) customCards = [];
+    if (customCards.some(c => c && c.id === card.id)) return false;   // 同一張不重複加
+    customCards.push(card);
+    localStorage.setItem('jt_custom_cards', JSON.stringify(customCards));
+    return true;
+}
+
+export function addToSRS(index, type, btnEl) {
     if (!sessionSummary) return;
     const item = type === 'expression'
         ? sessionSummary.expressions[index]
         : sessionSummary.corrections[index];
     if (!item) return;
 
-    const cardId = `ai-${Date.now()}-${index}`;
+    const cardId = `ai-${summaryId || 'x'}-${type}-${index}`;   // 穩定 ID：單張加過再按「全部」也不會重複
     const card = {
         id: cardId,
         word: type === 'expression' ? item.jp : item.correct,
@@ -443,12 +560,9 @@ export function addToSRS(index, type) {
         example_zh: type === 'expression' ? item.zh : item.explanation,
         tags: ['ai-learned'],
     };
+    saveCustomCard(card);
 
-    let customCards = JSON.parse(localStorage.getItem('jt_custom_cards') || '[]');
-    customCards.push(card);
-    localStorage.setItem('jt_custom_cards', JSON.stringify(customCards));
-
-    const btn = event?.target;
+    const btn = btnEl || (typeof event !== 'undefined' ? event?.target : null);
     if (btn) {
         btn.textContent = '✓ 已加入';
         btn.disabled = true;
@@ -461,8 +575,8 @@ export function addAllToSRS() {
     const expressions = sessionSummary.expressions || [];
     const corrections = sessionSummary.corrections || [];
 
-    expressions.forEach((_, i) => addToSRS(i, 'expression'));
-    corrections.forEach((_, i) => addToSRS(i, 'correction'));
+    expressions.forEach((_, i) => addToSRS(i, 'expression', document.querySelectorAll('.ai-summary__add')[i] || null));
+    corrections.forEach((_, i) => addToSRS(i, 'correction', document.querySelectorAll('.ai-summary__add')[expressions.length + i] || null));
 
     const btn = event?.target;
     if (btn) {
@@ -472,7 +586,9 @@ export function addAllToSRS() {
 }
 
 export function selectAITopic(topicId) {
-    currentTopic = TOPICS.find(t => t.id === topicId);
+    chatSession++;
+    currentTopic = TOPICS.find(t => t.id === topicId) || null;
+    if (!currentTopic) return;
     chatHistory = [];
     sessionSummary = null;
     isLoading = false;
@@ -482,6 +598,8 @@ export function selectAITopic(topicId) {
 }
 
 export function backToTopics() {
+    chatSession++;
+    stopVoice();
     currentTopic = null;
     chatHistory = [];
     sessionSummary = null;
@@ -496,19 +614,26 @@ export async function sendAIMessage() {
     if (!text || isLoading) return;
 
     input.value = '';
+    await sendText(text);
+}
+
+async function sendText(text) {
+    const session = chatSession;
     chatHistory.push({ role: 'user', content: text });
     isLoading = true;
     refreshChat();
 
     try {
         const reply = await callLLM(chatHistory);
+        if (session !== chatSession) return;
         chatHistory.push({ role: 'assistant', content: reply });
     } catch (e) {
+        if (session !== chatSession) return;
         if (e.message === 'NO_KEY') {
             chatHistory.pop();
             apiKey = '';
         } else {
-            chatHistory.push({ role: 'assistant', content: `⚠️ エラー: ${e.message}` });
+            chatHistory.push({ role: 'assistant', content: `⚠️ ${e.message}` });
         }
     }
 
@@ -517,22 +642,13 @@ export async function sendAIMessage() {
 }
 
 export async function sendAISuggestion(text) {
-    chatHistory.push({ role: 'user', content: text });
-    isLoading = true;
-    refreshChat();
-
-    try {
-        const reply = await callLLM(chatHistory);
-        chatHistory.push({ role: 'assistant', content: reply });
-    } catch (e) {
-        chatHistory.push({ role: 'assistant', content: `⚠️ エラー: ${e.message}` });
-    }
-
-    isLoading = false;
-    refreshChat();
+    if (isLoading) return;
+    await sendText(text);
 }
 
 export function resetAIChat() {
+    chatSession++;
+    stopVoice();
     chatHistory = [];
     isLoading = false;
     refreshChat();
@@ -543,16 +659,40 @@ export function saveGeminiKey() {
     const input = document.getElementById('api-key-input');
     const key = input?.value?.trim();
     if (!key) return;
-    saveApiKey(key);
+    if (!/^gsk_[A-Za-z0-9]{20,}$/.test(key) && !confirm('這看起來不像 Groq 的 key（通常是 gsk_ 開頭）。還是要用這把嗎？')) return;
+    const remember = document.getElementById('api-key-remember')?.checked !== false;
+    const model = document.getElementById('api-model-input')?.value?.trim();
+    if (model && model !== DEFAULT_MODEL) localStorage.setItem(MODEL_STORAGE, model);
+    else localStorage.removeItem(MODEL_STORAGE);
+    saveApiKey(key, remember);
+    sessionStorage.removeItem('jt_key_url_notice');
     refreshChat();
 }
 
+// 「管理 API Key」：清掉目前的 key，回到設定畫面（含教學）
 export function changeGeminiKey() {
-    apiKey = '';
-    localStorage.removeItem('jt_groq_key');
+    if (getApiKey() && !confirm('要清除這台裝置上的 API Key，重新設定嗎？')) return;
+    chatSession++;
+    stopVoice();
+    clearApiKey();
     chatHistory = [];
     currentTopic = null;
     refreshChat();
+}
+
+// 離開 AI 教室時由路由呼叫：停止錄音與計時器，晚到的結果不會再送出或蓋掉別頁
+export function leaveAIChat() {
+    chatSession++;
+    stopVoice();
+    isLoading = false;
+}
+
+function stopVoice() {
+    if (voiceTimeout) { clearTimeout(voiceTimeout); voiceTimeout = null; }
+    if (isRecording) {
+        isRecording = false;
+        try { stopListening(); } catch { /* ignore */ }
+    }
 }
 
 export function speakAI(btn) {
@@ -565,7 +705,6 @@ export function switchVoiceLang() {
     refreshChat();
 }
 
-let voiceTimeout = null;
 
 export function toggleVoiceInput() {
     if (isRecording) {
@@ -578,9 +717,10 @@ export function toggleVoiceInput() {
 
     isRecording = true;
     updateMicUI();
+    const session = chatSession;
 
     voiceTimeout = setTimeout(() => {
-        if (isRecording) {
+        if (isRecording && session === chatSession) {
             stopListening();
             isRecording = false;
             chatHistory.push({ role: 'assistant', content: '⚠️ 語音辨識逾時（10秒），請再試一次。\n\n提示：按下麥克風後請立刻說話。' });
@@ -589,11 +729,13 @@ export function toggleVoiceInput() {
     }, 10000);
 
     startListening((result) => {
+        if (session !== chatSession || location.hash !== '#ai-chat') return;   // 已離開或換主題
         if (voiceTimeout) { clearTimeout(voiceTimeout); voiceTimeout = null; }
-        if (!isRecording) return;
+        const wasManualStop = !isRecording;
         isRecording = false;
         updateMicUI();
         if (result.error) {
+            if (wasManualStop || result.error === 'aborted') return;
             const errMsg = `語音辨識失敗: ${result.error}`;
             chatHistory.push({ role: 'assistant', content: `⚠️ ${errMsg}\n\n可能原因：\n• 請確認已允許麥克風權限\n• 需使用 HTTPS 網頁\n• 請對著麥克風說話` });
             forceRender();
@@ -601,19 +743,9 @@ export function toggleVoiceInput() {
         }
         const text = result.results?.[0]?.text || '';
         if (text) {
-            chatHistory.push({ role: 'user', content: text });
-            isLoading = true;
-            forceRender();
-            callLLM(chatHistory).then(reply => {
-                chatHistory.push({ role: 'assistant', content: reply });
-                isLoading = false;
-                forceRender();
-            }).catch(e => {
-                chatHistory.push({ role: 'assistant', content: `⚠️ エラー: ${e.message}` });
-                isLoading = false;
-                forceRender();
-            });
-        } else {
+            if (isLoading) return;
+            sendText(text);
+        } else if (!wasManualStop) {
             chatHistory.push({ role: 'assistant', content: '⚠️ 沒有偵測到語音，請再試一次。' });
             forceRender();
         }
@@ -622,7 +754,7 @@ export function toggleVoiceInput() {
 
 function forceRender() {
     const main = document.getElementById('main-content');
-    if (main) {
+    if (main && location.hash === '#ai-chat') {
         main.innerHTML = renderAIChat();
         scrollToBottom();
     }
@@ -640,16 +772,19 @@ function updateMicUI() {
 }
 
 async function startConversation() {
-    if (chatHistory.length > 0 || !currentTopic) return;
+    if (chatHistory.length > 0 || !currentTopic || !getApiKey()) return;
+    const session = chatSession;
     isLoading = true;
     refreshChat();
 
     try {
         chatHistory.push({ role: 'user', content: 'こんにちは、先生。よろしくお願いします。今日のテーマを始めましょう。' });
         const reply = await callLLM(chatHistory);
+        if (session !== chatSession) return;
         chatHistory.push({ role: 'assistant', content: reply });
     } catch (e) {
-        chatHistory.push({ role: 'assistant', content: `⚠️ 接続エラー: ${e.message}` });
+        if (session !== chatSession) return;
+        chatHistory.push({ role: 'assistant', content: `⚠️ 連線錯誤：${e.message}` });
     }
 
     isLoading = false;

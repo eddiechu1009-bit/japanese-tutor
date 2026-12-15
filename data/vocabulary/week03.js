@@ -41,7 +41,7 @@ export const week03 = {
             id: 'w03-006', word: '伝言', reading: 'でんごん',
             meaning_zh: '留言、口信',
             example: '伝言をお預かりいたします。',
-            example_zh: '我幫您留言。',
+            example_zh: '我替您記下口信。（收下來電者要轉達的話）',
             tags: ['noun'], level: 'N4'
         },
         {

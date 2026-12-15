@@ -238,11 +238,9 @@
         grid-template-columns: repeat(4, 1fr);
     }
 
+    /* 橫向時導覽列縮小但保留，不然沒辦法切換頁面 */
     .nav {
-        display: none;
-    }
-
-    .main {
-        padding-bottom: var(--space-4);
+        padding-top: 2px;
+        padding-bottom: 2px;
     }
 }

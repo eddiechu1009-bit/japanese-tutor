@@ -7,10 +7,11 @@ export function renderProgress() {
     const progress = Store.getProgress();
     const user = Store.getUser();
     const allIds = getAllCardIds();
+    const srs = Store.getSRS();   // 讀一次就好
 
     let newCount = 0, learningCount = 0, matureCount = 0;
     allIds.forEach(id => {
-        const status = getCardStatus(id);
+        const status = getCardStatus(id, srs);
         if (status === 'new') newCount++;
         else if (status === 'learning') learningCount++;
         else matureCount++;
@@ -19,7 +20,7 @@ export function renderProgress() {
     const totalReviewed = Object.values(progress.dailyLog).reduce((sum, d) => sum + d.reviewed, 0);
     const totalCorrect = Object.values(progress.dailyLog).reduce((sum, d) => sum + d.correct, 0);
     const accuracy = totalReviewed > 0 ? Math.round((totalCorrect / totalReviewed) * 100) : 0;
-    const studyDays = Object.keys(progress.dailyLog).length;
+    const studyDays = Store.getStudyDates().size;   // 卡片、AI 對話、情境、測驗都算
 
     const curriculumProgress = Math.round(((matureCount + learningCount) / Math.max(allIds.length, 1)) * 100);
 
@@ -52,7 +53,7 @@ export function renderProgress() {
                 <div class="stat-card__label">正確率</div>
             </div>
             <div class="stat-card">
-                <div class="stat-card__value">${user.streakDays}</div>
+                <div class="stat-card__value">${Store.getCurrentStreak()}</div>
                 <div class="stat-card__label">連續天數</div>
             </div>
         </div>
@@ -70,6 +71,19 @@ export function renderProgress() {
                     <span>N4</span>
                     <span>→</span>
                     <span>N3</span>
+                </div>
+            </div>
+
+            <div class="level-card">
+                <div class="level-card__header">
+                    <span class="level-card__title">備份學習紀錄</span>
+                </div>
+                <p style="font-size:13px;opacity:.8;margin:6px 0 10px">進度只存在這台裝置的瀏覽器。換手機、清除瀏覽資料前，先匯出備份檔。</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <button class="btn btn--secondary" onclick="window.JT.exportBackup()">匯出備份</button>
+                    <label class="btn btn--ghost" style="cursor:pointer">匯入備份
+                        <input type="file" accept="application/json,.json" style="display:none" onchange="window.JT.importBackup(this)">
+                    </label>
                 </div>
             </div>
 
@@ -164,4 +178,28 @@ function buildWeeklyChart(dailyLog) {
         ...d,
         height: Math.round((d.count / maxVal) * 100),
     }));
+}
+
+export function exportBackup() {
+    const blob = new Blob([Store.exportAll()], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `japanese-tutor-backup-${getToday()}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+export function importBackup(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    if (!confirm('匯入會覆蓋這台裝置目前的學習紀錄，確定嗎？')) { input.value = ''; return; }
+    file.text().then(text => {
+        try {
+            Store.importAll(text);
+            alert('已匯入，頁面會重新整理。');
+            location.reload();
+        } catch (e) {
+            alert(`匯入失敗：${e.message}`);
+        }
+    });
 }

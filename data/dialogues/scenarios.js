@@ -52,7 +52,7 @@ export const scenarios = [
         lines: [
             { speaker: 'あなた', text: 'はい、○○会社営業部でございます。', zh: '您好，這裡是○○公司業務部。', role: 'user', hidden: true },
             { speaker: '相手', text: '△△商事の木村と申します。佐藤様はいらっしゃいますか。', zh: '我是△△商事的木村。請問佐藤先生在嗎？', role: 'other' },
-            { speaker: 'あなた', text: 'いつもお世話になっております。あいにく佐藤はただいま打ち合わせ中でございます。', zh: '一直承蒙關照。很遺憾，佐藤目前正在開會。', role: 'user', hidden: true },
+            { speaker: 'あなた', text: 'いつもお世話になっております。あいにく佐藤はただいま打ち合わせ中でございます。', zh: '一直承蒙關照。不巧，佐藤目前正在開會。', role: 'user', hidden: true },
             { speaker: '相手', text: 'そうですか。何時ごろお戻りになりますか。', zh: '這樣啊。大約幾點回來呢？', role: 'other' },
             { speaker: 'あなた', text: '15時には戻る予定でございます。折り返しお電話いたしましょうか。', zh: '預計3點回來。需要他回電給您嗎？', role: 'user', hidden: true },
             { speaker: '相手', text: 'はい、お願いします。番号は03-xxxx-xxxxです。', zh: '好的，麻煩了。號碼是03-xxxx-xxxx。', role: 'other' },

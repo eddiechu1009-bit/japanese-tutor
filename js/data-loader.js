@@ -14,39 +14,63 @@ import { keigoBasics } from '../data/grammar/keigo-basics.js';
 
 const vocabularyData = [week01, week02, week03, week04, week05, week06, week07, week08, week09, week10, week11, week12];
 
-export function getAllCards() {
-    const allWords = [];
-    vocabularyData.forEach(week => {
-        allWords.push(...week.words);
+const TEXT_FIELDS = ['id', 'word', 'reading', 'meaning_zh', 'example', 'example_zh', 'level'];
+
+// AI 教室「加入複習」存的卡：只留文字欄位，ID 重複的保留第一筆
+function loadCustomCards() {
+    try {
+        const raw = localStorage.getItem('jt_custom_cards');
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        const seen = new Set();
+        const out = [];
+        for (const c of parsed) {
+            if (!c || typeof c !== 'object' || typeof c.id !== 'string' || seen.has(c.id)) continue;
+            seen.add(c.id);
+            const card = { tags: ['custom'], custom: true };
+            for (const f of TEXT_FIELDS) if (c[f] != null) card[f] = String(c[f]);
+            out.push(card);
+        }
+        return out;
+    } catch (e) {
+        console.warn('[data-loader] Failed to parse jt_custom_cards:', e);
+        return [];
+    }
+}
+
+let builtinCache = null;
+function getBuiltinCards() {
+    if (builtinCache) return builtinCache;
+    const cards = [];
+    vocabularyData.forEach((week, i) => {
+        week.words.forEach(w => cards.push({ ...w, week: i + 1, level: w.level || null }));
     });
     keigoBasics.forEach(g => {
-        allWords.push({
+        cards.push({
             id: g.id,
             word: g.pattern,
-            reading: g.meaning_zh,
-            meaning_zh: g.explanation_zh,
+            reading: '',                 // 文法句型沒有單一讀音，不要把中文塞進讀音欄
+            meaning_zh: `${g.meaning_zh}｜${g.explanation_zh}`,
             example: g.examples[0].jp,
             example_zh: g.examples[0].zh,
             tags: ['grammar'],
+            level: g.level || null,
+            week: g.week || null,
         });
     });
+    builtinCache = cards;
+    return cards;
+}
 
-    // Load custom cards from localStorage (added via AI session "加入複習")
-    try {
-        const raw = localStorage.getItem('jt_custom_cards');
-        if (raw) {
-            const customCards = JSON.parse(raw);
-            if (Array.isArray(customCards)) {
-                allWords.push(...customCards);
-            }
-        }
-    } catch (e) {
-        console.warn('[data-loader] Failed to parse jt_custom_cards:', e);
-    }
-
-    return allWords;
+export function getAllCards() {
+    return [...getBuiltinCards(), ...loadCustomCards()];
 }
 
 export function getAllCardIds() {
     return getAllCards().map(c => c.id);
+}
+
+export function getCardById(id) {
+    return getAllCards().find(c => c.id === id) || null;
 }

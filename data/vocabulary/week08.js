@@ -40,8 +40,8 @@ export const week08 = {
         {
             id: 'w08-006', word: '前年比', reading: 'ぜんねんひ',
             meaning_zh: '與去年同期相比',
-            example: '前年比120%の成長を達成しました。',
-            example_zh: '達成了較去年同期120%的成長。',
+            example: '売上は前年比120%でした。',
+            example_zh: '營收是去年的 120%（年增 20%）。',
             tags: ['noun']
         },
         {
