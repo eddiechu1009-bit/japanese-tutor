@@ -1,18 +1,19 @@
 <!DOCTYPE html>
-<html lang="zh-Hant" data-theme="dark">
+<html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="referrer" content="no-referrer">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#0D1117">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#F6F4ED">
+    <meta name="color-scheme" content="light">
     <link rel="manifest" href="manifest.json">
-    <title>日語家教 — 商務日語學習系統</title>
+    <title>通勤日語｜商務日語學習手帳</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏯</text></svg>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;700&family=Noto+Serif+TC:wght@700&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/variables.css">
     <link rel="stylesheet" href="css/base.css">
     <link rel="stylesheet" href="css/layout.css">
@@ -24,49 +25,28 @@
     <link rel="stylesheet" href="css/jlpt.css">
     <link rel="stylesheet" href="css/ai-chat.css">
     <link rel="stylesheet" href="css/responsive.css">
+    <link rel="stylesheet" href="css/theme.css">
 </head>
 <body>
     <div id="app">
-        <!-- Navigation -->
-        <nav class="nav" aria-label="主要導覽">
-            <div class="nav__brand">
-                <span class="nav__logo">🏯</span>
-                <span class="nav__title">日語家教</span>
-            </div>
-            <ul class="nav__links">
-                <li><a href="#dashboard" class="nav__link" data-view="dashboard">
-                    <svg class="nav__icon" viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
-                    <span>首頁</span>
-                </a></li>
-                <li><a href="#flashcard" class="nav__link" data-view="flashcard">
-                    <svg class="nav__icon" viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12z"/></svg>
-                    <span>學習卡</span>
-                </a></li>
-                <li><a href="#dialogue" class="nav__link" data-view="dialogue">
-                    <svg class="nav__icon" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/></svg>
-                    <span>對話</span>
-                </a></li>
-                <li><a href="#progress" class="nav__link" data-view="progress">
-                    <svg class="nav__icon" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zM7 10h2v7H7zm4-3h2v10h-2zm4 6h2v4h-2z"/></svg>
-                    <span>進度</span>
-                </a></li>
-                <li><a href="#review" class="nav__link" data-view="review">
-                    <svg class="nav__icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
-                    <span>週測</span>
-                </a></li>
-                <li><a href="#ai-chat" class="nav__link" data-view="ai-chat">
-                    <svg class="nav__icon" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-3 12H7v-2h10v2zm0-3H7V9h10v2zm0-3H7V6h10v2z"/></svg>
-                    <span>AI教室</span>
-                </a></li>
-                <li><a href="#jlpt" class="nav__link" data-view="jlpt">
-                    <svg class="nav__icon" viewBox="0 0 24 24"><path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3L1 9l11 6 9-4.91V17h2V9L12 3z"/></svg>
-                    <span>JLPT</span>
-                </a></li>
-            </ul>
-        </nav>
+        <a class="skip" href="#main-content">跳至主要內容</a>
+        <header class="topbar"><div class="top-inner">
+            <a class="brand" href="#dashboard" aria-label="通勤日語，前往今日手帳"><span class="brand-mark"><svg viewBox="0 0 36 36" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"><rect x="6" y="4" rx="5" width="24" height="23" stroke-width="2.2"/><path d="M10 9h16v8H10zM18 9v8M11 23h2m10 0h2M11 27l-3 5m17-5 3 5m-17-2h14" stroke-width="2"/></g><path d="M13 5h10" stroke="#f9c47c" stroke-width="2"/></svg></span><span class="brand-name"><strong>通勤日語</strong><small lang="en">TSŪKIN NIHONGO</small></span></a>
+            <nav class="main-nav" aria-label="主要導覽">
+            <a href="#dashboard" class="nav__link" data-view="dashboard"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-book"/></svg><span>手帳</span></a>
+            <a href="#progress" class="nav__link" data-view="progress"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-route"/></svg><span>路線</span></a>
+            <a href="#flashcard" class="nav__link" data-view="flashcard"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cards"/></svg><span>單字卡</span></a>
+            <a href="#ai-chat" class="nav__link" data-view="ai-chat"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-talk"/></svg><span>AI教室</span></a>
+            <a href="#dialogue" class="nav__link nav-wide" data-view="dialogue"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-mic"/></svg><span>情境</span></a>
+            <a href="#review" class="nav__link" data-view="review"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pencil"/></svg><span>週測</span></a>
+            <a href="#jlpt" class="nav__link nav-wide" data-view="jlpt"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chart"/></svg><span>JLPT</span></a>
+            <a href="#badges" class="nav__link nav-wide" data-view="badges"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-stamp"/></svg><span>集章冊</span></a>
+            </nav>
+            <button class="sound" id="sound-toggle" type="button" aria-label="練習音效" aria-pressed="false" onclick="window.JT.toggleSound()"></button>
+        </div></header>
 
         <!-- Main Content Area -->
-        <main class="main" id="main-content">
+        <main class="main" id="main-content" tabindex="-1">
             <!-- Views are rendered here by JS -->
         </main>
     </div>

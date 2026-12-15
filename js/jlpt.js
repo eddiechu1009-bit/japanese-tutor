@@ -1,5 +1,6 @@
 import { Store } from './store.js';
-import { shuffle } from './utils.js';
+import { shuffle, getToday } from './utils.js';
+import { awardXP, playTone, XP } from './game.js';
 import { jlptLevels, mockQuestions } from '../data/jlpt-mock.js';
 
 let currentLevel = null;
@@ -325,6 +326,7 @@ export function answerJLPT(index) {
     examShowingResult = true;
 
     if (index === q.correct) examScore++;
+    playTone(index === q.correct);
 
     const main = document.getElementById('main-content');
     if (main) main.innerHTML = renderExamQuestion();
@@ -348,6 +350,7 @@ export function nextJLPTQuestion() {
         }
         Store.setProgress(progress);
         Store.logJLPTAttempt(currentLevel, currentSection, examScore, total);
+        awardXP(XP.jlpt, `jlpt:${getToday()}:${currentLevel}:${currentSection}`, 'JLPT 分項');
 
         const main = document.getElementById('main-content');
         if (main) main.innerHTML = renderExamResult();

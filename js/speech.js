@@ -104,6 +104,14 @@ export function stopListening() {
     }
 }
 
+// true：有日文語音；false：語音清單已載入但沒有日文；null：還不知道（清單尚未載入）
+export function hasJapaneseVoice() {
+    if (!hasTTS) return false;
+    const voices = speechSynthesis.getVoices();
+    if (!voices || voices.length === 0) return null;
+    return !!findJapaneseVoice();
+}
+
 export function isSpeechSupported() {
     return 'speechSynthesis' in window;
 }

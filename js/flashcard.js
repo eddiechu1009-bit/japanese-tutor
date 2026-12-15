@@ -2,7 +2,8 @@ import { Store } from './store.js';
 import { getDueCards, reviewCard, getNextInterval } from './srs.js';
 import { getToday, shuffle, escapeHTML } from './utils.js';
 import { getAllCards, getAllCardIds } from './data-loader.js';
-import { speak, speakSlow, isSpeechSupported } from './speech.js';
+import { speak, speakSlow, isSpeechSupported, hasJapaneseVoice } from './speech.js';
+import { awardXP, playTone, XP } from './game.js';
 
 let sessionCards = [];
 let currentIndex = 0;
@@ -70,6 +71,8 @@ function renderCard() {
     const total = sessionCards.length;
     const progress = Math.round((currentIndex / total) * 100);
     const hasTTS = isSpeechSupported();
+    const jaVoice = hasJapaneseVoice();
+    const auto = isAutoplay();
 
     return `
     <div class="view">
@@ -81,17 +84,24 @@ function renderCard() {
                 </div>
             </div>
 
+            ${hasTTS ? `
+            <div class="speech-tools">
+                <label><input type="checkbox" ${auto ? 'checked' : ''} onchange="window.JT.setAutoplay(this.checked)">自動唸（換卡唸單字、翻面唸例句）</label>
+            </div>
+            ${jaVoice === false ? `<div class="voice-hint" role="note">這台裝置沒有日文語音，發音可能用別的語言的腔調唸，或沒有聲音。到系統設定加入日文語音：Windows「設定 › 時間與語言 › 語音 › 新增語音」選日本語；Android「文字轉語音」安裝日文；iPhone「輔助使用 › 朗讀內容 › 聲音」下載日本語。</div>` : ''}
+            ` : `<div class="voice-hint" role="note">這個瀏覽器不支援語音播放，換 Chrome、Edge 或 Safari 就能聽發音。</div>`}
+
             <div class="flashcard-scene" onclick="window.JT.flipCard()">
                 <div class="flashcard ${isFlipped ? 'flipped' : ''}" id="flashcard">
                     <div class="flashcard__face flashcard__front">
                         <div class="flashcard__word">${furigana(card.word, card.reading)}</div>
                         ${card.reading && card.reading !== card.word ? `<div class="flashcard__reading jp">${escapeHTML(card.reading)}</div>` : ''}
                         ${hasTTS ? `
-                        <div class="flashcard__audio" onclick="event.stopPropagation(); window.JT.speakWord()">
-                            <button class="audio-btn" title="播放發音">
+                        <div class="flashcard__audio">
+                            <button class="audio-btn" title="播放發音" aria-label="播放單字發音" onclick="event.stopPropagation(); window.JT.speakWord()">
                                 <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
                             </button>
-                            <button class="audio-btn audio-btn--slow" onclick="event.stopPropagation(); window.JT.speakWordSlow()" title="慢速播放">
+                            <button class="audio-btn audio-btn--slow" onclick="event.stopPropagation(); window.JT.speakWordSlow()" title="慢速播放" aria-label="慢速播放單字">
                                 <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3z"/></svg>
                                 <span style="font-size:10px">慢</span>
                             </button>
@@ -105,10 +115,14 @@ function renderCard() {
                         <div class="flashcard__example jp-serif" lang="ja">${escapeHTML(card.example)}</div>
                         <div class="flashcard__example-zh">${escapeHTML(card.example_zh)}</div>
                         ${hasTTS ? `
-                        <div class="flashcard__audio" onclick="event.stopPropagation(); window.JT.speakExample()">
-                            <button class="audio-btn" title="播放例句">
+                        <div class="flashcard__audio">
+                            <button class="audio-btn" title="播放例句" aria-label="播放例句" onclick="event.stopPropagation(); window.JT.speakExample()">
                                 <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
                                 <span style="font-size:11px; margin-left:4px">例句</span>
+                            </button>
+                            <button class="audio-btn audio-btn--slow" title="慢速播放例句" aria-label="慢速播放例句" onclick="event.stopPropagation(); window.JT.speakExampleSlow()">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3z"/></svg>
+                                <span style="font-size:10px">慢</span>
                             </button>
                         </div>
                         ` : ''}
@@ -198,6 +212,20 @@ export function flipCard() {
     const btns = document.getElementById('rating-buttons');
     if (el) el.classList.toggle('flipped', isFlipped);
     if (btns) btns.classList.toggle('visible', isFlipped);
+    if (isAutoplay()) (isFlipped ? speakExample : speakWord)();
+}
+
+const AUTOPLAY_KEY = 'jt_autoplay';
+export function isAutoplay() {
+    try { return localStorage.getItem(AUTOPLAY_KEY) === '1'; } catch { return false; }
+}
+export function setAutoplay(on) {
+    try { localStorage.setItem(AUTOPLAY_KEY, on ? '1' : '0'); } catch { /* 無痕模式 */ }
+    if (on) speakWord();
+}
+// 進到卡片頁或換下一張時呼叫：開了自動唸就唸正面的單字
+export function autoplayCurrent() {
+    if (isAutoplay() && !isFlipped && currentIndex < sessionCards.length) speakWord();
 }
 
 export function speakWord() {
@@ -215,7 +243,13 @@ export function speakWordSlow() {
 export function speakExample() {
     const cardId = sessionCards[currentIndex];
     const card = getCardData(cardId);
-    if (card) speak(card.example);
+    if (card && card.example) speak(card.example);
+}
+
+export function speakExampleSlow() {
+    const cardId = sessionCards[currentIndex];
+    const card = getCardData(cardId);
+    if (card && card.example) speakSlow(card.example);
 }
 
 export function rateCard(quality) {
@@ -224,7 +258,11 @@ export function rateCard(quality) {
     const cardId = sessionCards[currentIndex];
     if (!cardId || ![1, 2, 3, 4].includes(quality)) return;
 
+    const ratedTodayBefore = Store.getCardSRS(cardId)?.lastReview === getToday();
     const { wasNew } = reviewCard(cardId, quality);
+    playTone(quality >= 3);
+    // 同一張卡同一天只給一次 XP（重練、重開頁面都不重發）
+    if (!ratedTodayBefore) awardXP(XP.card, null, quality >= 3 ? '記住了' : '已記下，稍後再練');
     const firstTimeThisSession = !requeued.has(cardId);
 
     if (firstTimeThisSession) {
@@ -245,6 +283,7 @@ export function rateCard(quality) {
 
     const main = document.getElementById('main-content');
     if (main) main.innerHTML = renderCard();
+    autoplayCurrent();
 }
 
 export function resetSession() {

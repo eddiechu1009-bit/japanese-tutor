@@ -9,6 +9,9 @@ const KEYS = {
     version: 'jt_version',
 };
 
+// 備份／還原：核心資料加上 XP 帳本、AI 加入的自訂卡、偏好設定
+const BACKUP_KEYS = [...Object.values(KEYS), 'jt_xp', 'jt_custom_cards', 'jt_autoplay', 'jt_sound'];
+
 function getDefault(key) {
     const defaults = {
         [KEYS.user]: {
@@ -196,7 +199,7 @@ export const Store = {
 
     exportAll() {
         const out = {};
-        for (const k of Object.values(KEYS)) out[k] = localStorage.getItem(k);
+        for (const k of BACKUP_KEYS) out[k] = localStorage.getItem(k);
         return JSON.stringify({ app: 'japanese-tutor', exportedAt: new Date().toISOString(), data: out });
     },
 
@@ -205,7 +208,7 @@ export const Store = {
         if (!parsed || parsed.app !== 'japanese-tutor' || !isPlainObject(parsed.data)) {
             throw new Error('不是這個 app 匯出的備份檔');
         }
-        for (const k of Object.values(KEYS)) {
+        for (const k of BACKUP_KEYS) {
             const v = parsed.data[k];
             if (typeof v === 'string') localStorage.setItem(k, v);
         }
@@ -232,7 +235,7 @@ export const Store = {
     },
 
     reset() {
-        Object.values(KEYS).forEach(k => localStorage.removeItem(k));
+        BACKUP_KEYS.forEach(k => localStorage.removeItem(k));
     }
 };
 

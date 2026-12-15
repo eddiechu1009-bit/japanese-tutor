@@ -1,37 +1,33 @@
+/* 通勤日語 · 東京出差線。可直接替換舊 variables.css；新增 token 集中在末段。 */
 :root {
-    /* Colors - Japanese Wisteria (藤色) Theme */
-    --bg-primary: #0D1117;
-    --bg-secondary: #161B22;
-    --bg-tertiary: #1C2128;
-    --bg-card: #21262D;
-    --bg-hover: #292E36;
+    /* 既有介面色 */
+    --bg-primary: #F6F4ED;
+    --bg-secondary: #FFFEF8;
+    --bg-tertiary: #ECEFE5;
+    --bg-card: #FFFEF8;
+    --bg-hover: #E6EBDF;
+    --text-primary: #1D302B;
+    --text-secondary: #43594D;
+    --text-muted: #56655B;
+    --accent-primary: #205445;
+    --accent-light: #35634E;
+    --accent-dim: #173F34;
+    --accent-glow: rgba(32, 84, 69, 0.09);
+    --sakura: #8C495D;
+    --sakura-dim: #74394C;
+    --matcha: #316348;
+    --matcha-dim: #264E39;
+    --amber: #805016;
+    --amber-dim: #69400F;
+    --coral: #A33F2C;
+    --coral-dim: #812F22;
+    --border: #CCD2C4;
+    --border-light: #AFB9AC;
 
-    --text-primary: #E6EDF3;
-    --text-secondary: #9CA3AF;
-    --text-muted: #6B7280;
-
-    --accent-primary: #7C6FD4;
-    --accent-light: #9B8FE8;
-    --accent-dim: #5B4FB3;
-    --accent-glow: rgba(124, 111, 212, 0.15);
-
-    --sakura: #E8A0BF;
-    --sakura-dim: #C47A9E;
-    --matcha: #7BC47F;
-    --matcha-dim: #5A9E5D;
-    --amber: #F0B429;
-    --amber-dim: #C49022;
-    --coral: #E86F6F;
-    --coral-dim: #C45A5A;
-
-    --border: #30363D;
-    --border-light: #3D444D;
-
-    /* Typography */
-    --font-ui: 'Inter', 'Noto Sans TC', sans-serif;
-    --font-jp: 'Noto Sans JP', sans-serif;
-    --font-jp-serif: 'Noto Serif JP', serif;
-
+    /* 既有字體、字級 */
+    --font-ui: 'DM Sans', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+    --font-jp: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', Meiryo, sans-serif;
+    --font-jp-serif: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif TC', serif;
     --text-xs: 0.75rem;
     --text-sm: 0.875rem;
     --text-base: 1rem;
@@ -40,7 +36,7 @@
     --text-2xl: 1.5rem;
     --text-3xl: 1.875rem;
 
-    /* Spacing */
+    /* 既有尺寸、陰影、動態與版面 */
     --space-1: 0.25rem;
     --space-2: 0.5rem;
     --space-3: 0.75rem;
@@ -50,27 +46,46 @@
     --space-8: 2rem;
     --space-10: 2.5rem;
     --space-12: 3rem;
-
-    /* Radius */
-    --radius-sm: 6px;
-    --radius-md: 10px;
+    --radius-sm: 5px;
+    --radius-md: 9px;
     --radius-lg: 14px;
     --radius-xl: 20px;
     --radius-full: 9999px;
-
-    /* Shadows */
-    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
-    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
-    --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
-    --shadow-glow: 0 0 20px var(--accent-glow);
-
-    /* Transitions */
-    --transition-fast: 150ms ease;
-    --transition-base: 250ms ease;
-    --transition-slow: 400ms ease;
-
-    /* Layout */
+    --shadow-sm: 0 2px 4px rgba(29, 48, 43, 0.05);
+    --shadow-md: 0 5px 14px rgba(29, 48, 43, 0.08);
+    --shadow-lg: 0 12px 28px rgba(29, 48, 43, 0.12);
+    --shadow-glow: 0 0 0 3px var(--accent-glow);
+    --transition-fast: 140ms ease-out;
+    --transition-base: 220ms ease-out;
+    --transition-slow: 320ms ease-out;
     --nav-height: 64px;
     --nav-width: 240px;
     --content-max: 1200px;
+
+    /* 新增：印刷用色、狀態底、功能邊線、票面字 */
+    --ticket-forest: #194A3F;
+    --ticket-ink: #FFFAE9;
+    --ticket-mint: #D4E4CD;
+    --ticket-gold: #F9C47C;
+    --stamp-red: #A33F2C;
+    --stamp-paper: #F8EBDE;
+    --success-paper: #E7EFE2;
+    --control-line: #788577;
+    --track-line: #718477;
+    --focus-ring: #963A1E;
+    --font-display: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+    --font-mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+}
+
+/* 舊 AI 聊天泡泡以 accent-dim 為底並沿用深色正文。 */
+#app .ai-bubble--user {
+    --accent-dim: var(--success-paper);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --transition-fast: 0s;
+        --transition-base: 0s;
+        --transition-slow: 0s;
+    }
 }

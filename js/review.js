@@ -2,6 +2,7 @@ import { Store } from './store.js';
 import { shuffle, escapeHTML } from './utils.js';
 import { getAllCards } from './data-loader.js';
 import { curriculum } from '../data/curriculum.js';
+import { awardXP, hasEvent, playTone, getStation, XP } from './game.js';
 
 let quizQuestions = [];
 let currentQuestion = 0;
@@ -203,6 +204,7 @@ export function answerQuiz(optionIndex) {
     if (selectedAnswer === q.correctAnswer) {
         score++;
     }
+    playTone(selectedAnswer === q.correctAnswer);
 
     const main = document.getElementById('main-content');
     if (main) main.innerHTML = renderQuiz();
@@ -220,10 +222,15 @@ export function nextQuestion() {
 
         // 成績記在「實際考的那一週」；只有通過「目前這一週」才往前解鎖
         Store.saveWeeklyTest(quizWeek, percent);
+        // 每場交卷 +10；該週第一次及格再 +30（只發一次）
+        const firstPass = percent >= 70 && !hasEvent(`pass:${quizWeek}`);
+        const gained = firstPass
+            ? awardXP(XP.quiz + XP.pass, `pass:${quizWeek}`, '週測首次及格')
+            : awardXP(XP.quiz, null, '週測交卷');
         if (percent >= 70 && quizWeek === user.currentWeek && user.currentWeek < curriculum.length) {
             user.currentWeek++;
             Store.setUser(user);
-            resultMessage = `已解鎖第 ${user.currentWeek} 週！`;
+            resultMessage = `已解鎖第 ${user.currentWeek} 週「${getStation(user.currentWeek).name}」！`;
         } else if (percent >= 70) {
             resultMessage = quizWeek === curriculum.length && quizWeek === user.currentWeek
                 ? '12 週課程全部完成，之後用 AI 對話和 JLPT 練習持續維持。'
@@ -231,6 +238,7 @@ export function nextQuestion() {
         } else {
             resultMessage = '需要 70% 以上才能解鎖下一週，先去單字卡複習這週的詞再來。';
         }
+        resultMessage += `　本場 +${gained} XP`;
 
         const main = document.getElementById('main-content');
         if (main) main.innerHTML = renderQuizResult();

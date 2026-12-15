@@ -1,6 +1,7 @@
 import { Store } from './store.js';
 import { getToday, escapeHTML } from './utils.js';
 import { speak, startListening, stopListening, isRecognitionSupported, getVoiceLang, toggleVoiceLang } from './speech.js';
+import { awardXP, XP } from './game.js';
 
 // 2026-12-15 核對 Groq Rate Limits 頁：免費方案的聊天模型是這三個（每個模型每天約 100 次請求）。
 // 舊預設 llama-3.3-70b-versatile 已不在免費清單。
@@ -517,6 +518,7 @@ export async function endSession() {
     if (session !== chatSession) return;   // 等待期間已換主題或離開頁面
     summaryId = Date.now().toString(36);
     Store.logAISession(getToday(), topic.id, sessionSummary.corrections.length);
+    awardXP(XP.ai, `ai:${summaryId}`, 'AI 對話');
     if (location.hash !== '#ai-chat') return;
     const main = document.getElementById('main-content');
     if (main) main.innerHTML = renderSummary();

@@ -1,6 +1,6 @@
 // 只管理本專案的快取（同一個 github.io 網域可能有其他專案）
 const CACHE_PREFIX = 'jp-tutor-';
-const CACHE_NAME = CACHE_PREFIX + 'v6';
+const CACHE_NAME = CACHE_PREFIX + 'v7';
 const ASSETS = [
     './',
     './index.html',
@@ -16,6 +16,7 @@ const ASSETS = [
     './css/jlpt.css',
     './css/ai-chat.css',
     './css/responsive.css',
+    './css/theme.css',
     './js/app.js',
     './js/store.js',
     './js/srs.js',
@@ -29,6 +30,9 @@ const ASSETS = [
     './js/ai-chat.js',
     './js/data-loader.js',
     './js/jlpt.js',
+    './js/game.js',
+    './js/icons.js',
+    './js/badges.js',
     './data/curriculum.js',
     './data/jlpt-mock.js',
     './data/vocabulary/week01.js',

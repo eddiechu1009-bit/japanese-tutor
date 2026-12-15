@@ -1,201 +1,120 @@
 import { Store } from './store.js';
-import { getToday, getGreeting, getDailyProverb, getDayOfWeek, addDays, parseDate, escapeHTML } from './utils.js';
+import { getToday, getDailyProverb, getDayOfWeek, addDays, parseDate, escapeHTML } from './utils.js';
 import { getTodayRemaining } from './flashcard.js';
+import { getStation, getLevel, getXP, XP, icon } from './game.js';
 
-const AI_TOPIC_NAMES = { free: '自由', intro: '介紹', email: '郵件', phone: '電話', meeting: '會議', keigo: '敬語', negotiate: '談判', travel: '出差' };
-
-function renderAIStatsCard(progress) {
-    const sessions = progress.aiSessions || [];
-    if (sessions.length === 0) {
-        return `
-            <div class="card ai-stats-card">
-                <div class="ai-stats-card__title">AI 對話教室</div>
-                <div class="ai-stats-card__stats">
-                    <div class="today-stat">
-                        <span class="today-stat__value">0</span>
-                        <span class="today-stat__label">練習次數</span>
-                    </div>
-                    <div class="today-stat">
-                        <span class="today-stat__value">0</span>
-                        <span class="today-stat__label">糾正次數</span>
-                    </div>
-                    <div class="today-stat">
-                        <span class="today-stat__value">—</span>
-                        <span class="today-stat__label">最常練習</span>
-                    </div>
-                </div>
-                <a href="#ai-chat" class="btn btn--ghost">開始練習</a>
-            </div>`;
-    }
-    const totalSessions = sessions.length;
-    const totalCorrections = sessions.reduce((sum, s) => sum + (s.corrections || 0), 0);
-    const topicCount = {};
-    sessions.forEach(s => { topicCount[s.topic] = (topicCount[s.topic] || 0) + 1; });
-    const favoriteTopic = Object.entries(topicCount).sort((a, b) => b[1] - a[1])[0][0];
-    return `
-        <div class="card ai-stats-card">
-            <div class="ai-stats-card__title">AI 對話教室</div>
-            <div class="ai-stats-card__stats">
-                <div class="today-stat">
-                    <span class="today-stat__value">${totalSessions}</span>
-                    <span class="today-stat__label">練習次數</span>
-                </div>
-                <div class="today-stat">
-                    <span class="today-stat__value">${totalCorrections}</span>
-                    <span class="today-stat__label">糾正次數</span>
-                </div>
-                <div class="today-stat">
-                    <span class="today-stat__value">${escapeHTML(AI_TOPIC_NAMES[favoriteTopic] || favoriteTopic)}</span>
-                    <span class="today-stat__label">最常練習</span>
-                </div>
-            </div>
-            <a href="#ai-chat" class="btn btn--ghost">開始練習</a>
-        </div>`;
-}
+const pad2 = n => String(n).padStart(2, '0');
+const BARCODE = '<svg class="barcode" aria-hidden="true" viewBox="0 0 46 20" preserveAspectRatio="none"><path fill="currentColor" d="M0 0h2v20H0zm4 0h1v20H4zm3 0h4v20H7zm6 0h2v20h-2zm5 0h1v20h-1zm3 0h3v20h-3zm5 0h1v20h-1zm3 0h2v20h-2zm5 0h4v20h-4zm6 0h1v20h-1zm3 0h3v20h-3z"/></svg>';
+const RANK_MARK = '<svg viewBox="0 0 52 58" class="rank-mark" aria-hidden="true"><path d="m26 2 21 8v19c0 13-9 21-21 26C14 50 5 42 5 29V10Z" fill="#e2ebd8" stroke="currentColor" stroke-width="1.7"/><path d="m26 7 16 6v16c0 9-6 16-16 21-10-5-16-12-16-21V13Z" fill="none" stroke="currentColor" stroke-dasharray="2 2"/><path d="m15 29 11-7 11 7m-22 6 11-7 11 7" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="26" cy="15" r="2" fill="#a33f2c"/></svg>';
+const checked = `<span class="checked tick">${icon('check')}已完成</span>`;
 
 export function renderDashboard() {
     const user = Store.getUser();
-    const settings = Store.getSettings();
     const progress = Store.getProgress();
     const today = getToday();
+    const station = getStation(user.currentWeek);
 
     // 首頁和卡片頁共用同一套「今天剩餘額度」
     const { newToday, reviewToday } = getTodayRemaining();
-    const todayReviewCount = reviewToday;
-    const todayNewCount = newToday;
-    const totalToday = todayReviewCount + todayNewCount;
-
+    const cardsLeft = newToday + reviewToday;
     const todayLog = Store.getDailyLog(today);
-    const proverb = getDailyProverb();
-    const studyDates = Store.getStudyDates();
     const todayActs = progress.studyDays[today] || [];
+    const studyDates = Store.getStudyDates();
     const streak = Store.getCurrentStreak();
+    const studiedToday = studyDates.has(today);
 
-    // 每日三件事：卡片做完、開口練一次、（加分）週測或 JLPT
-    const plan = [
-        { done: totalToday === 0 && todayLog.reviewed > 0, label: '單字卡：做完今天的份量', href: '#flashcard', hint: totalToday > 0 ? `還有 ${totalToday} 張` : '' },
-        { done: todayActs.includes('ai') || todayActs.includes('dialogue'), label: '開口練：AI 對話 5 分鐘或一個情境', href: '#ai-chat', hint: '' },
-        { done: todayActs.includes('quiz') || todayActs.includes('jlpt'), label: '加分：週測或 JLPT 一個分項', href: '#review', hint: '選做' },
-    ];
-    const planDone = plan.filter(p => p.done).length;
+    const cardDone = cardsLeft === 0 && todayLog.reviewed > 0;
+    const talkDone = todayActs.includes('ai') || todayActs.includes('dialogue');
+    const quizDone = todayActs.includes('quiz') || todayActs.includes('jlpt');
+    const weekPassed = typeof progress.weeklyTests[user.currentWeek] === 'number' && progress.weeklyTests[user.currentWeek] >= 70;
+    const doneCount = [cardDone, talkDone, quizDone].filter(Boolean).length;
+    const nextTask = !cardDone && cardsLeft > 0 ? 'card' : !talkDone ? 'talk' : !quizDone ? 'quiz' : null;
 
-    const weekDays = [];
+    const hero = {
+        card: { href: '#flashcard', label: todayLog.reviewed > 0 ? '繼續單字卡' : '開始今日單字' },
+        talk: { href: '#ai-chat', label: '開口練日語' },
+        quiz: { href: '#review', label: '前往本週測驗' },
+    }[nextTask] || { href: '#progress', label: '查看路線' };
+
+    const xp = getXP();
+    const lv = getLevel(xp);
+
     const dayOfWeek = parseDate(today).getDay();
-    const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-    for (let i = 0; i < 7; i++) {
-        const d = addDays(today, mondayOffset + i);
-        weekDays.push({
-            date: d,
-            label: getDayOfWeek(d),
-            done: studyDates.has(d),
-            isToday: d === today,
-        });
-    }
+    const monday = addDays(today, dayOfWeek === 0 ? -6 : 1 - dayOfWeek);
+    const days = Array.from({ length: 7 }, (_, i) => {
+        const d = addDays(monday, i);
+        const [, m, dd] = d.split('-').map(Number);
+        const studied = studyDates.has(d);
+        const state = studied ? '已學習' : d > today ? '尚未到來' : d === today ? '今天還沒練' : '沒有學習';
+        return `<li class="${studied ? 'studied' : ''}" ${d === today ? 'aria-current="date"' : ''} aria-label="${m} 月 ${dd} 日，星期${getDayOfWeek(d)}，${state}">${getDayOfWeek(d)}<span aria-hidden="true">${studied ? icon('check') : dd}</span></li>`;
+    }).join('');
+    const sunday = addDays(monday, 6);
+    const fmt = d => d.slice(5).replace('-', '.');
+
+    const proverb = getDailyProverb();
+    const [y, mo, da] = today.split('-');
+    const keepStreak = !studiedToday && streak > 0;
+
+    const task = (key, done, iconName, title, sub, end, href, more = '') => `
+        <li class="task ${nextTask === key ? 'next' : ''} ${done ? 'done' : ''}" data-task="${key}">
+            <a href="${href}" class="row-link"><span class="task-icon">${icon(iconName)}</span><span class="task-copy"><strong>${title}</strong><small>${sub}</small></span><span class="task-end">${done ? checked : end}</span>${icon('turn', 'row-chevron')}</a>
+            ${more}
+        </li>`;
 
     return `
     <div class="view">
-        <div class="view__header">
-            <div class="view__title">${getGreeting()}！準備學習了嗎？</div>
-            <div class="view__subtitle">第 ${user.currentWeek} 週學習計畫</div>
-        </div>
-
-        <div class="dashboard-grid">
-            <div class="today-card card">
-                <div class="today-card__greeting">今日學習目標</div>
-                <div class="today-card__title">
-                    ${totalToday > 0 ? `還有 ${totalToday} 張卡片等你` : '今天的份量已完成！🎉'}
-                </div>
-                <div class="today-card__stats">
-                    <div class="today-stat">
-                        <span class="today-stat__value">${todayReviewCount}</span>
-                        <span class="today-stat__label">複習卡</span>
-                    </div>
-                    <div class="today-stat">
-                        <span class="today-stat__value">${todayNewCount}</span>
-                        <span class="today-stat__label">新卡片</span>
-                    </div>
-                    <div class="today-stat">
-                        <span class="today-stat__value">${todayLog.reviewed}</span>
-                        <span class="today-stat__label">今日已學</span>
-                    </div>
-                </div>
-                ${totalToday > 0 ? `
-                <a href="#flashcard" class="btn btn--primary btn--large">開始學習</a>
-                ` : ''}
+        <header class="page-heading">
+            <div>
+                <div class="overline">${icon('calendar')}<time datetime="${today}" class="mono">${y}.${mo}.${da}</time><span>星期${getDayOfWeek(today)}</span></div>
+                <h1>今日手帳</h1>
             </div>
+            <span class="streak ${streak > 0 ? '' : 'off'}">${icon('lantern')}${streak > 0 ? `連續 ${streak} 天` : '點亮今天的燈籠'}</span>
+        </header>
 
-            <div class="card daily-plan">
-                <div class="today-card__greeting">每日三件事（${planDone}/3）</div>
-                <ul style="list-style:none;padding:0;margin:var(--space-2,8px) 0 0">
-                    ${plan.map(p => `
-                    <li style="display:flex;gap:8px;align-items:center;padding:6px 0">
-                        <span aria-hidden="true">${p.done ? '✅' : '⬜'}</span>
-                        <a href="${p.href}" style="flex:1">${p.label}</a>
-                        <span style="font-size:12px;opacity:.7">${p.hint}</span>
-                    </li>`).join('')}
+        <article class="hero" aria-label="本週學習站">
+            <div class="ticket-body"><div class="hero-copy">
+                <div class="line-label">${icon('train')} 東京出差線 <i class="sep" aria-hidden="true"></i><span>第 ${pad2(station.week)} 週</span></div>
+                <div class="station-heading"><h2>${escapeHTML(station.name)}</h2><span class="roman" lang="en">${escapeHTML(station.roman)}</span></div>
+                <p>${escapeHTML(station.topic)}・${escapeHTML(station.description.split('、')[0])}</p>
+                <a class="action light" href="${hero.href}"><span>${hero.label}</span>${icon('arrow')}</a>
+            </div><svg class="landscape" role="img" aria-label="${station.art === 'bridge' ? '石橋與街燈插畫' : '紅磚站舍插畫'}" viewBox="0 0 616 240"><use href="#${station.art}-print"/></svg></div>
+            <div class="stub" aria-hidden="true"><strong lang="ja">乗車券</strong><span class="week">${pad2(station.week)}</span><span class="of">/ 12</span>${BARCODE}</div>
+        </article>
+
+        <div class="home-grid">
+            <section aria-labelledby="tasks-heading">
+                <div class="section-heading"><h2 id="tasks-heading">今日任務</h2><span class="small">${doneCount} / 3 完成</span></div>
+                <ul class="tasks">
+                    ${task('card', cardDone, 'cards', '複習今日單字',
+                        `${escapeHTML(station.topic)} · ${cardsLeft > 0 ? `還有 ${cardsLeft} 張` : todayLog.reviewed > 0 ? `今天練了 ${todayLog.reviewed} 張` : '今天沒有到期的卡'}`,
+                        cardsLeft > 0 ? `+${cardsLeft * XP.card} XP` : '', '#flashcard')}
+                    ${task('talk', talkDone, 'talk', '開口練日語', 'AI 對話約 5 分鐘，或做一個情境對話', `+${XP.ai} XP`, '#ai-chat',
+                        `<div class="task-more"><a href="#dialogue">情境對話（不需 API Key）${icon('turn')}</a><a href="#ai-chat" onclick="setTimeout(()=>window.JT.quickStart(), 100)">5 分鐘快練${icon('turn')}</a></div>`)}
+                    ${task('quiz', quizDone, 'pencil', '挑戰本週測驗', '選做 · 週測或 JLPT 一個分項',
+                        weekPassed ? `+${XP.quiz} XP` : `最高 +${XP.quiz + XP.pass} XP`, '#review',
+                        `<div class="task-more"><a href="#jlpt">改做 JLPT 分項${icon('turn')}</a></div>`)}
                 </ul>
-            </div>
+            </section>
 
-            <div class="ai-quick-start card" onclick="location.hash='#ai-chat'; setTimeout(()=>window.JT.quickStart(), 100)">
-                <div class="ai-quick-start__icon">⚡</div>
-                <div class="ai-quick-start__body">
-                    <div class="ai-quick-start__title">5 分鐘快練</div>
-                    <div class="ai-quick-start__desc">隨機主題，AI 對話直接開始</div>
-                </div>
-            </div>
-
-            <div class="card streak-card">
-                <div class="streak-card__flame">${streak > 0 ? '🔥' : '💤'}</div>
-                <div class="streak-card__count">${streak}</div>
-                <div class="streak-card__label">連續學習天數</div>
-            </div>
-
-            <div class="card week-overview">
-                <div class="week-overview__header">
-                    <span class="week-overview__title">本週學習紀錄</span>
-                    <span class="badge badge--accent week-overview__badge">W${user.currentWeek}</span>
-                </div>
-                <div class="week-days">
-                    ${weekDays.map(d => `
-                        <div class="week-day ${d.done ? 'week-day--done' : ''} ${d.isToday ? 'week-day--today' : ''}">
-                            <div class="week-day__label">${d.label}</div>
-                            <div class="week-day__dot"></div>
-                        </div>
-                    `).join('')}
-                </div>
-            </div>
-
-            <div class="quick-actions">
-                <a href="#flashcard" class="quick-action">
-                    <span class="quick-action__icon">📚</span>
-                    <div>
-                        <div class="quick-action__text">學習卡片</div>
-                        <div class="quick-action__desc">單字與文法卡片</div>
+            <section aria-labelledby="pass-heading">
+                <div class="section-heading"><h2 id="pass-heading">我的通勤證</h2></div>
+                <div class="slab pass">
+                    <div class="pass-top">
+                        <div class="rank">${RANK_MARK}<div><small>LEVEL ${pad2(lv.no)}</small><strong>${lv.name}</strong></div></div>
+                        <a class="pass-link" href="#badges">看集章冊 ${icon('turn')}</a>
                     </div>
-                </a>
-                <a href="#dialogue" class="quick-action">
-                    <span class="quick-action__icon">💬</span>
-                    <div>
-                        <div class="quick-action__text">對話練習</div>
-                        <div class="quick-action__desc">商務場景模擬</div>
+                    <div class="xp-label"><span><b class="mono">${xp}</b> <span class="mono">${lv.next ? `/ ${lv.next.min} XP` : 'XP'}</span></span><span>${lv.next ? `距${lv.next.name}還差 ${lv.next.min - xp} XP` : '已達最高職級'}</span></div>
+                    <progress value="${xp}" max="${lv.next ? lv.next.min : Math.max(xp, 1)}" aria-label="累積經驗值，下一職級門檻"></progress>
+                    <div class="week-strip">
+                        <div class="week-head"><strong>本週出席</strong><span class="mono">${fmt(monday)} — ${fmt(sunday)}</span></div>
+                        <ol class="days">${days}</ol>
+                        ${keepStreak ? `<p class="streak-hint">今天練一次，燈籠就會亮（目前連續 ${streak} 天）。</p>` : ''}
                     </div>
-                </a>
-                <a href="#progress" class="quick-action">
-                    <span class="quick-action__icon">📊</span>
-                    <div>
-                        <div class="quick-action__text">學習進度</div>
-                        <div class="quick-action__desc">查看統計數據</div>
-                    </div>
-                </a>
-            </div>
-
-            ${renderAIStatsCard(progress)}
-
-            <div class="proverb-card">
-                <div class="proverb-card__jp jp-serif">${proverb.jp}</div>
-                <div class="proverb-card__zh">${proverb.zh}</div>
-            </div>
+                </div>
+            </section>
         </div>
+
+        <aside class="daily-phrase"><span class="phrase-title">${icon('bookmark')}今日一句</span><span lang="ja">${escapeHTML(proverb.jp)}</span><span class="translation">${escapeHTML(proverb.zh)}</span></aside>
     </div>
     `;
 }

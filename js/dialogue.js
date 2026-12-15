@@ -1,4 +1,6 @@
 import { Store } from './store.js';
+import { getToday } from './utils.js';
+import { awardXP, XP } from './game.js';
 import { scenarios } from '../data/dialogues/scenarios.js';
 import { advancedScenarios } from '../data/dialogues/advanced-scenarios.js';
 import { travelScenarios } from '../data/dialogues/travel-scenarios.js';
@@ -156,6 +158,7 @@ export function revealLine(index) {
 
 export function completeDialogue(id) {
     Store.completeDialogue(id);
+    awardXP(XP.dialogue, `dlg:${getToday()}:${id}`, '情境對話');
     currentScenario = null;
     revealedLines = new Set();
     const main = document.getElementById('main-content');

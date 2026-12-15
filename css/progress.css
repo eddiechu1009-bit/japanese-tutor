@@ -37,9 +37,9 @@
     min-width: 10px;
 }
 
-.heatmap__cell--l1 { background: rgba(124, 111, 212, 0.25); }
-.heatmap__cell--l2 { background: rgba(124, 111, 212, 0.5); }
-.heatmap__cell--l3 { background: rgba(124, 111, 212, 0.75); }
+.heatmap__cell--l1 { background: rgba(32, 84, 69, 0.25); }
+.heatmap__cell--l2 { background: rgba(32, 84, 69, 0.5); }
+.heatmap__cell--l3 { background: rgba(32, 84, 69, 0.75); }
 .heatmap__cell--l4 { background: var(--accent-primary); }
 
 .heatmap__months {

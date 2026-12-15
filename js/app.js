@@ -1,5 +1,8 @@
 import { renderDashboard } from './dashboard.js';
-import { renderFlashcard, flipCard, rateCard, resetSession, speakWord, speakWordSlow, speakExample } from './flashcard.js';
+import { renderFlashcard, flipCard, rateCard, resetSession, speakWord, speakWordSlow, speakExample, speakExampleSlow, setAutoplay, autoplayCurrent } from './flashcard.js';
+import { renderBadges } from './badges.js';
+import { injectSprite } from './icons.js';
+import { toggleSound, renderSoundButton, checkBadges } from './game.js';
 import { renderDialogue, openDialogue, closeDialogue, revealLine, completeDialogue, switchDialogueTab } from './dialogue.js';
 import { renderProgress, exportBackup, importBackup } from './progress.js';
 import { renderReview, startReview, answerQuiz, nextQuestion, resetQuiz } from './review.js';
@@ -16,7 +19,10 @@ const routes = {
     '#progress': renderProgress,
     '#review': renderReview,
     '#jlpt': renderJLPT,
+    '#badges': renderBadges,
 };
+
+const TITLES = { '#flashcard': '單字卡', '#dialogue': '情境對話', '#ai-chat': 'AI 教室', '#progress': '路線', '#review': '週測', '#jlpt': 'JLPT', '#badges': '集章冊' };
 
 let lastHash = null;
 
@@ -29,20 +35,29 @@ function navigate() {
     if (main) {
         main.innerHTML = renderer();
     }
-    updateActiveNav(hash || '#dashboard');
+    updateActiveNav(routes[hash] ? (hash || '#dashboard') : '#dashboard');
+    document.title = `${TITLES[hash] || '今日手帳'}｜通勤日語`;
+    window.scrollTo(0, 0);
     if (hash === '#ai-chat') initAIChat();
+    if (hash === '#flashcard') autoplayCurrent();
 }
 
 function updateActiveNav(hash) {
     document.querySelectorAll('.nav__link').forEach(link => {
         const href = link.getAttribute('href');
-        link.classList.toggle('active', href === hash);
+        const on = href === hash;
+        link.classList.toggle('active', on);
+        if (on) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
     });
 }
 
 window.addEventListener('hashchange', navigate);
 
 window.addEventListener('DOMContentLoaded', () => {
+    injectSprite();
+    renderSoundButton();
+    checkBadges();          // 舊使用者第一次打開新版：依現有紀錄補蓋印章
     navigate();
 });
 
@@ -53,6 +68,9 @@ window.JT = {
     speakWord,
     speakWordSlow,
     speakExample,
+    speakExampleSlow,
+    setAutoplay,
+    toggleSound,
     speak,
     speakSlow,
     startListening,
